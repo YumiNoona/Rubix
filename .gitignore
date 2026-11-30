@@ -21,6 +21,8 @@ keystore.properties
 dist/*
 !dist/Rubix.apk
 !dist/Rubix.apk.sha256
+!dist/Rubix.aab
+!dist/Rubix.aab.sha256
 
 # Editors / operating systems
 .vscode/

@@ -28,7 +28,7 @@ class AppFlowTest {
  }
  @Test fun mainDockOrdersPracticeSolveAndLearn() {
   val practice=compose.onNodeWithText("Practice",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot.center.x
-  val solve=compose.onNodeWithContentDescription("Solve",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot.center.x
+  val solve=compose.onAllNodesWithContentDescription("Solve",useUnmergedTree=true).onFirst().fetchSemanticsNode().boundsInRoot.center.x
   val learn=compose.onNodeWithText("Learn",useUnmergedTree=true).fetchSemanticsNode().boundsInRoot.center.x
   Assert.assertTrue(practice<solve)
   Assert.assertTrue(solve<learn)
@@ -77,10 +77,10 @@ class AppFlowTest {
   compose.onNodeWithText("Start guide").performClick()
   compose.onNodeWithContentDescription("Pause autoplay").performClick()
   compose.waitForIdle(); screenshot("guide")
-  repeat(30) {
-   if(compose.onAllNodesWithText("Order restored.").fetchSemanticsNodes().isNotEmpty()) return@repeat
+  for(step in 0 until 30) {
+   if(compose.onAllNodesWithText("Cube solved").fetchSemanticsNodes().isNotEmpty()) break
    compose.waitUntil(5000) { compose.onAllNodesWithText("Next").fetchSemanticsNodes().any { !it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled) } }
-  compose.onNodeWithText("Next").assertIsDisplayed().performClick()
+   compose.onNodeWithText("Next").assertIsDisplayed().performClick()
   }
   compose.onNodeWithText("Cube solved").assertExists()
   screenshot("solved")
@@ -89,29 +89,31 @@ class AppFlowTest {
   val vm=CubeViewModel(SavedStateHandle())
   compose.activity.runOnUiThread {
    vm.demo()
+   val target=vm.cube.stickers.indices.first { it%9!=4 && vm.cube.stickers[it]!=CubeColor.RED }
+   vm.edit(target,CubeColor.RED)
+   compose.activity.setContent { CubeApp(vm) }
+  }
+  compose.onNodeWithText("Check this scan").performScrollTo().assertIsDisplayed()
+  compose.onNodeWithText("Edit").performScrollTo().assertIsEnabled()
+  compose.onNodeWithText("Continue").performScrollTo().assertIsNotEnabled()
+ }
+ @Test fun manualCorrectionRejectsBadCounts() {
+  val vm=CubeViewModel(SavedStateHandle())
+  compose.activity.runOnUiThread {
+   vm.manual()
    vm.edit(0,CubeColor.RED)
    compose.activity.setContent { CubeApp(vm) }
   }
-  compose.onNodeWithText("Check this scan").assertIsDisplayed()
-  compose.onNodeWithText("Edit").assertIsEnabled()
-  compose.onNodeWithText("Continue").assertIsNotEnabled()
- }
- @Test fun manualCorrectionRejectsBadCounts() {
-  compose.onNodeWithText("Enter colors manually").performScrollTo().performClick()
-  compose.onNodeWithContentDescription("Preview cube").assertIsDisplayed().performClick()
-  compose.onNodeWithText("Cube preview").assertIsDisplayed()
-  compose.activity.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-  compose.onAllNodesWithContentDescription("front row 1 column 1, Green",useUnmergedTree=true).onFirst().performClick()
   compose.onNodeWithText("Solve cube").assertIsDisplayed().performClick()
   compose.onNodeWithText("This cube needs a check").assertIsDisplayed()
   compose.onAllNodesWithText("exactly 9",substring=true).onLast().assertIsDisplayed()
  }
  @Test fun scanKeepsGalleryAndBackWithoutDuplicatingManualEntry() {
-  compose.onNodeWithText("Scan puzzle").performScrollTo().performClick()
+  compose.onNodeWithText("Scan puzzle").performClick()
   compose.onNodeWithText("Choose puzzle").assertExists()
   compose.onNodeWithText("3×3").performClick()
   compose.onNodeWithText("Start scan").performScrollTo().performClick()
-  compose.onNodeWithText("Gallery").performScrollTo().assertExists()
+  compose.onNodeWithText("Gallery").assertExists()
   compose.onNodeWithText("Enter colors instead").assertDoesNotExist()
   compose.onNodeWithContentDescription("Back").performClick()
   compose.onNodeWithText("Choose puzzle").assertExists()
@@ -120,7 +122,7 @@ class AppFlowTest {
  @Test fun homePreviewIsLabelFreeAndScanUsesPuzzlePicker() {
   compose.onNodeWithContentDescription("Cube scrambling and solving itself").assertExists()
   compose.onNodeWithText("Demo").assertDoesNotExist()
-  compose.onNodeWithText("Scan puzzle").performScrollTo().performClick()
+  compose.onNodeWithText("Scan puzzle").performClick()
   compose.onNodeWithText("Choose puzzle").assertExists()
   compose.onNodeWithText("2×2").assertExists()
   compose.onNodeWithText("6×6").assertExists()

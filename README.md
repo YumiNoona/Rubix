@@ -2,7 +2,7 @@
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-7F52FF?logo=kotlin&logoColor=white)
-![Version](https://img.shields.io/badge/version-3.3.1-238BFF)
+![Version](https://img.shields.io/badge/version-1.0.0-238BFF)
 ![Build checks](https://img.shields.io/badge/tests_%26_lint-passing-15824F)
 
 
@@ -21,15 +21,21 @@ Rubix uses a quiet dark theme, compact navigation, clear pressed and selected st
 
 ## Install
 
-**[Download Rubix.apk](dist/Rubix.apk)** - Android 8.0 or newer, ARM 32-bit and 64-bit phones. There is one installable download. Android uses APK files rather than Windows EXE files.
+**[Download Rubix.apk](dist/Rubix.apk)** - Android 8.0 or newer, ARM 32-bit and 64-bit phones. This is the signed, optimized install package; Android uses APK files rather than Windows EXE files.
 
-This APK is development-signed. Install it by opening the downloaded file on your phone, or run:
+This APK is production-signed. Install it by opening the downloaded file on your phone, or run:
 
 ```sh
 adb install -r dist/Rubix.apk
 ```
 
-The accompanying `dist/Rubix.apk.sha256` lets you check download integrity.
+The accompanying `dist/Rubix.apk.sha256` lets you check download integrity. The signed Play Store bundle is [Rubix.aab](dist/Rubix.aab), with its own SHA-256 file.
+
+## Screenshots
+
+| Home | Virtual cube | Learn |
+| --- | --- | --- |
+| ![Rubix home](docs/screenshots/home.png) | ![Rubix virtual cube](docs/screenshots/virtual-cube.png) | ![Rubix lessons](docs/screenshots/learn.png) |
 
 ## Solve your cube
 
@@ -76,7 +82,9 @@ On macOS/Linux use `./gradlew` with the same tasks. The APK is produced at `app/
 .\gradlew.bat :app:assembleRelease
 ```
 
-Instrumented tests need a connected device or accelerated emulator. Release builds enable R8 and require your own signing configuration; the unsigned release output is not an installable download.
+Instrumented tests need a connected device or accelerated emulator. Release builds enable R8, shrink unused resources and use the signing values in local `keystore.properties` when present.
+
+The repository reads release signing values from ignored `keystore.properties`. The published artifacts use the local Rubix upload key and version code 28. Keep that keystore and its credentials safe: Play Store updates must use the same upload key. Store-listing copy, privacy details and asset locations are documented in [Play Store release notes](docs/PLAY_STORE.md).
 
 ## Project structure
 
@@ -86,7 +94,7 @@ core/      Android-independent cube geometry, validation and solving
 vendor/    Pinned min2phase source and its upstream license documentation
 docs/      Architecture, verification notes and changelog
 gradle/    Reproducible Gradle wrapper
-dist/      One phone APK and its SHA-256 checksum
+dist/      Signed phone APK, Play Store bundle and SHA-256 checksums
 ```
 
 The UI is split by screen under `app/src/main/java/com/cubeguide/ui`. `CubeViewModel` owns navigation, scan review, background solving, corrections and confirmed guide state. `AppPreferences` stores display and feedback choices.

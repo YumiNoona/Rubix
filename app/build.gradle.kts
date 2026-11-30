@@ -1,11 +1,32 @@
+import java.util.Properties
+
 plugins { id("com.android.application"); kotlin("android"); id("org.jetbrains.kotlin.plugin.compose") }
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+ if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
+}
+
 android {
  namespace = "com.cubeguide"; compileSdk = 36
- defaultConfig { applicationId = "com.cubeguide"; minSdk = 26; targetSdk = 36; versionCode = 27; versionName = "3.3.1"; ndk { abiFilters += (providers.gradleProperty("testAbi").orNull?.let { listOf(it) } ?: listOf("arm64-v8a", "armeabi-v7a")) }; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+ defaultConfig { applicationId = "com.cubeguide"; minSdk = 26; targetSdk = 36; versionCode = 28; versionName = "1.0.0"; ndk { abiFilters += (providers.gradleProperty("testAbi").orNull?.let { listOf(it) } ?: listOf("arm64-v8a", "armeabi-v7a")) }; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
 
  buildFeatures { compose = true }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
- buildTypes { release { isMinifyEnabled = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") } }
+ signingConfigs {
+  if (keystorePropertiesFile.exists()) create("release") {
+   storeFile = file(requireNotNull(keystoreProperties.getProperty("storeFile")))
+   storePassword = requireNotNull(keystoreProperties.getProperty("storePassword"))
+   keyAlias = requireNotNull(keystoreProperties.getProperty("keyAlias"))
+   keyPassword = requireNotNull(keystoreProperties.getProperty("keyPassword"))
+  }
+ }
+ buildTypes { release {
+  isMinifyEnabled = true
+  isShrinkResources = true
+  proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+  if (keystorePropertiesFile.exists()) signingConfig = signingConfigs.getByName("release")
+ } }
  packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

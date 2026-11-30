@@ -1,3 +1,10 @@
+# 1.0.0
+
+- Prepared the first clean production release with a signed universal APK and Play Store Android App Bundle.
+- Standardized the launcher and in-app product name as Rubix while retaining the supplied adaptive launcher artwork.
+- Completed a final solver replay, regular-cube move, 3D rendering, lint and release-build verification pass.
+- Added current phone screenshots and removed obsolete local build archives and historical release artifacts.
+
 # 3.3.1
 
 - Kept Hint mode closed after entry and every scramble; hints are calculated and shown only after the user taps Hint.
