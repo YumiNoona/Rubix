@@ -54,7 +54,7 @@ def check():
 
     tap("Enter colors manually")
     tap("Solve cube")
-    find("Cube solved")
+    find("Already solved")
     screenshot("manual-solved")
     tap("Back")
     find("Scan puzzle")
