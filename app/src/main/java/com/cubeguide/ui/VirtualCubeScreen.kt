@@ -71,7 +71,7 @@ internal fun VirtualCubeScreen(vm: CubeViewModel) {
     var focusedFace by remember { mutableStateOf<Face?>(null) }
     var layerDepth by rememberSaveable(size) { mutableIntStateOf(0) }
     var wideTurn by rememberSaveable(size) { mutableStateOf(false) }
-    var pending by remember { mutableStateOf<PendingTurn?>(null) }
+    var pending by remember(size,mode) { mutableStateOf<PendingTurn?>(null) }
     var replay by remember { mutableIntStateOf(0) }
     var redo by remember(size) { mutableStateOf<List<VirtualMove>>(emptyList()) }
     var hintVisible by rememberSaveable(size, mode) { mutableStateOf(false) }
@@ -111,7 +111,9 @@ internal fun VirtualCubeScreen(vm: CubeViewModel) {
         return VirtualMove(selectedFace, depth = layerDepth, width = width, turns = turns)
     }
 
-    Column(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val compact=maxHeight<700.dp
+    Column(if(compact) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize()) {
         if (lessonTitle != null) {
             Surface(
                 color = if (cube.solved) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
@@ -162,15 +164,15 @@ internal fun VirtualCubeScreen(vm: CubeViewModel) {
             }
         }
         val activeHintMove = pending?.move ?: hintPlan.firstOrNull().takeIf { hintVisible }
-        val cubeModifier = Modifier.fillMaxWidth().weight(1f).heightIn(min = 220.dp)
+        val highlightedMove=activeHintMove ?: selectedMove(1)
+        val cubeModifier = if(compact) Modifier.fillMaxWidth().height(240.dp) else Modifier.fillMaxWidth().weight(1f).heightIn(min = 220.dp)
         if (size == 3) {
             CubeView(
                 cube = CubeState(cube.stickers),
                 modifier = cubeModifier,
                 move = pending?.move?.let { Move(it.face, it.turns) },
                 replay = replay,
-                highlightFace = selectedFace.takeIf { activeHintMove == null },
-                highlightMove = activeHintMove,
+                highlightMove = highlightedMove,
                 focusFace = focusedFace.takeIf { preferences.cameraFollowsFace },
                 showInitials = false,
                 onAnimationProgress = finishTurn,
@@ -181,8 +183,7 @@ internal fun VirtualCubeScreen(vm: CubeViewModel) {
                 modifier = cubeModifier,
                 move = pending?.move,
                 replay = replay,
-                highlightFace = selectedFace.takeIf { activeHintMove == null },
-                highlightMove = activeHintMove,
+                highlightMove = highlightedMove,
                 focusFace = focusedFace.takeIf { preferences.cameraFollowsFace },
                 onAnimationProgress = finishTurn,
             )
@@ -331,6 +332,7 @@ internal fun VirtualCubeScreen(vm: CubeViewModel) {
         }
         Spacer(Modifier.height(10.dp))
     }
+    }
     if(hintInfo) AlertDialog(
         onDismissRequest={hintInfo=false},
         icon={Icon(Icons.Rounded.AutoAwesome,null)},
@@ -422,8 +424,10 @@ private fun turnDescription(move: VirtualMove) = when (move.turns) {
 internal fun smartHintPlan(cube: VirtualCube): List<VirtualMove> {
     if (cube.solved) return emptyList()
     if (cube.size == 2 || cube.size == 3) {
-        val state = runCatching { CubeState(cube.stickers) }.getOrNull()
-        val solution = state?.let { runCatching { Solver.solve(it) }.getOrNull() }
+        val solution = runCatching {
+            if(cube.size==2) TwoByTwoEngine.solve(PocketCube(cube.stickers)).flatMap(Move::parse)
+            else Solver.solve(CubeState(cube.stickers))
+        }.getOrNull()
         if (!solution.isNullOrEmpty()) return solution.map(VirtualMove::from)
     }
     return simplifyPlan(cube.history.asReversed().map(VirtualMove::inverse))

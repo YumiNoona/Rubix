@@ -9,7 +9,8 @@ val keystoreProperties = Properties().apply {
 
 android {
  namespace = "com.cubeguide"; compileSdk = 36
- defaultConfig { applicationId = "com.cubeguide"; minSdk = 26; targetSdk = 36; versionCode = 29; versionName = "1.0.1"; ndk { abiFilters += (providers.gradleProperty("testAbi").orNull?.let { listOf(it) } ?: listOf("arm64-v8a", "armeabi-v7a")) }; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+ testBuildType = providers.gradleProperty("instrumentedBuildType").getOrElse("debug")
+ defaultConfig { applicationId = "com.cubeguide"; minSdk = 26; targetSdk = 36; versionCode = 30; versionName = "1.0.2"; ndk { abiFilters += (providers.gradleProperty("testAbi").orNull?.let { listOf(it) } ?: listOf("arm64-v8a", "armeabi-v7a")) }; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
 
  buildFeatures { compose = true }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -42,6 +43,7 @@ dependencies {
  implementation("androidx.camera:camera-camera2:1.6.2")
  implementation("androidx.camera:camera-lifecycle:1.6.2")
  implementation("androidx.camera:camera-view:1.6.2")
+ implementation("androidx.concurrent:concurrent-futures-ktx:1.3.0")
  implementation("androidx.exifinterface:exifinterface:1.4.2")
  implementation("org.opencv:opencv:4.13.0")
  runtimeOnly("org.slf4j:slf4j-nop:2.0.17")

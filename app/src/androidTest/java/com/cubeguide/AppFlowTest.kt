@@ -15,10 +15,15 @@ import android.graphics.*
 import com.cubeguide.core.CubeColor
 import com.cubeguide.vision.*
 import org.opencv.android.OpenCVLoader
+import com.cubeguide.core.*
+import com.cubeguide.ui.*
 
 @RunWith(AndroidJUnit4::class)
 class AppFlowTest {
  @get:Rule val compose=createAndroidComposeRule<MainActivity>()
+ @Before fun resetDisplayPreferences() {
+  compose.activity.getSharedPreferences("display_preferences",0).edit().clear().commit()
+ }
  private fun screenshot(name: String) {
   compose.waitForIdle()
   val instrumentation=InstrumentationRegistry.getInstrumentation()
@@ -142,10 +147,94 @@ class AppFlowTest {
   compose.onNodeWithText("Next").assertExists()
   compose.waitUntil(8000) { vm.step>0 || vm.screen==com.cubeguide.ui.Screen.DONE }
  }
+
+ @Test fun pocketReviewSolveSurvivesScreenTransition() = assertMultiPuzzleSolve(PuzzleId.TWO_BY_TWO)
+ @Test fun fourByFourReviewSolveSurvivesScreenTransition() = assertMultiPuzzleSolve(PuzzleId.FOUR_BY_FOUR)
+
+ private fun assertMultiPuzzleSolve(puzzle:PuzzleId) {
+  val vm=CubeViewModel(SavedStateHandle())
+  val colors=if(puzzle==PuzzleId.TWO_BY_TWO) PocketCube.solved().apply(Move.parse("R U F2")).stickers
+   else FourByFourState.solved().apply(FourByFourMove.parse("Rw U F2")).stickers
+  val anchors=listOf(Sample(90.0,0.0,2.0,0.0,20.0,230.0),Sample(45.0,60.0,35.0,2.0,220.0,200.0),Sample(60.0,-50.0,35.0,65.0,200.0,190.0),Sample(90.0,-10.0,80.0,30.0,220.0,240.0),Sample(65.0,40.0,65.0,15.0,225.0,240.0),Sample(40.0,20.0,-65.0,115.0,220.0,200.0))
+  compose.runOnUiThread {
+   vm.scanPuzzle(puzzle)
+   val session=vm.puzzleSession();session.beginScan()
+   colors.chunked(session.faceSize).forEach { Assert.assertTrue(session.addCapture(it.map { color -> anchors[color.ordinal] })) }
+   compose.activity.setContent { CubeApp(vm) }
+  }
+  compose.onNodeWithText("Solve",useUnmergedTree=true).performScrollTo().performClick()
+  compose.waitUntil(120000) { vm.puzzleSession().stage==MultiPuzzleStage.SETUP }
+  Assert.assertFalse(vm.puzzleSession().busy)
+  compose.onNodeWithText("Start solving").performClick()
+  compose.onNodeWithContentDescription("Pause autoplay").performClick()
+  compose.waitUntil(8000) { compose.onAllNodesWithText("Next").fetchSemanticsNodes().any { !it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled) } }
+  compose.onNodeWithText("Next").performClick()
+  Assert.assertEquals(1,vm.puzzleSession().step)
+  compose.onNodeWithText("Previous").performClick()
+  Assert.assertEquals(0,vm.puzzleSession().step)
+  screenshot("guide-${puzzle.storageId}")
+ }
+
+ @Test fun virtualMovesAndUndoWorkAtEverySize() {
+  val vm=CubeViewModel(SavedStateHandle())
+  compose.runOnUiThread { vm.open(Screen.VIRTUAL);vm.selectVirtualMode(VirtualMode.FREE);compose.activity.setContent { CubeApp(vm) } }
+  for(size in 2..7) {
+   compose.onNodeWithText("${if(size==2) 3 else size-1}×${if(size==2) 3 else size-1}").performClick()
+   compose.onNodeWithText("$size×$size").performClick()
+   compose.onNodeWithContentDescription("Interactive $size by $size virtual cube. Drag to rotate.").assertExists().performTouchInput { swipeLeft() }
+   compose.onAllNodesWithText("90°").onLast().performClick()
+   compose.waitUntil(8000) { compose.onAllNodesWithText("1 moves · drag to inspect").fetchSemanticsNodes().isNotEmpty() }
+   compose.onNodeWithText("Undo").performClick()
+   compose.waitUntil(8000) { compose.onAllNodesWithText("Solved · drag to inspect").fetchSemanticsNodes().isNotEmpty() }
+   screenshot("virtual-$size")
+  }
+ }
+
+ @Test fun challengeHintsStayHiddenUntilRequestedAndAfterScramble() {
+  val vm=CubeViewModel(SavedStateHandle())
+  compose.runOnUiThread { vm.open(Screen.VIRTUAL);vm.selectVirtualMode(VirtualMode.CHALLENGE);compose.activity.setContent { CubeApp(vm) } }
+  compose.onNodeWithText("New challenge").performClick()
+  compose.onNodeWithText("Preview").assertDoesNotExist()
+  compose.onNodeWithText("Hint").performClick()
+  compose.waitUntil(30000) { compose.onAllNodesWithText("Preview").fetchSemanticsNodes().isNotEmpty() }
+  compose.onNodeWithText("Preview").assertIsDisplayed()
+  compose.onNodeWithText("New challenge").performClick()
+  compose.onNodeWithText("Preview").assertDoesNotExist()
+ }
 }
 
 @RunWith(AndroidJUnit4::class)
 class VisionInstrumentedTest {
+ @Test fun everySupportedGridRecognizesEachSticker() {
+  Assert.assertTrue(OpenCVLoader.initLocal())
+  for(grid in 2..7) for(light in listOf(.65f,1f)) for(tilt in listOf(false,true)) {
+   val bitmap=gridFixture(grid,light,tilt)
+   val detection=try { FaceDetector(grid).detect(bitmap) } finally { bitmap.recycle() }
+   Assert.assertEquals("$grid grid $light $tilt: ${detection.message}",grid*grid,detection.samples.size)
+   detection.samples.forEachIndexed { i,sample -> Assert.assertEquals("$grid grid sticker $i",CubeColor.entries[i%6],ColorClassifier.nominal(sample)) }
+   val stability=Stability(grid*grid)
+   var progress=0f
+   repeat(9) { progress=stability.accept(detection.samples,it*150L,detection.corners) }
+   Assert.assertEquals(1f,progress,0f)
+  }
+ }
+
+ private fun gridFixture(grid:Int,light:Float,tilt:Boolean):Bitmap {
+  val face=Bitmap.createBitmap(420,420,Bitmap.Config.ARGB_8888)
+  val canvas=Canvas(face);canvas.drawColor(Color.rgb(15,18,16))
+  val cell=420f/grid
+  repeat(grid*grid) { i ->
+   val color=CubeColor.entries[i%6].argb.toInt()
+   val paint=Paint().apply { this.color=Color.rgb((Color.red(color)*light).toInt(),(Color.green(color)*light).toInt(),(Color.blue(color)*light).toInt()) }
+   val x=i%grid*cell;val y=i/grid*cell
+   canvas.drawRect(x+cell*.07f,y+cell*.07f,x+cell*.93f,y+cell*.93f,paint)
+  }
+  val result=Bitmap.createBitmap(600,800,Bitmap.Config.ARGB_8888)
+  val target=Canvas(result);target.drawColor(Color.rgb(95,95,95))
+  val corners=if(tilt) floatArrayOf(90f,170f,515f,205f,490f,630f,100f,595f) else floatArrayOf(90f,190f,510f,190f,510f,610f,90f,610f)
+  val matrix=Matrix().apply { setPolyToPoly(floatArrayOf(0f,0f,420f,0f,420f,420f,0f,420f),0,corners,0,4) }
+  target.drawBitmap(face,matrix,Paint(Paint.ANTI_ALIAS_FLAG));face.recycle();return result
+ }
  @Test fun perspectiveAndLightingSamplesRecognizeAllStickers() {
   Assert.assertTrue(OpenCVLoader.initLocal())
   val detector=FaceDetector()

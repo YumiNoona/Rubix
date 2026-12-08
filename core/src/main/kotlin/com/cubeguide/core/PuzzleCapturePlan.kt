@@ -5,6 +5,8 @@ data class CaptureStep(
  val title:String,
  val instruction:String,
  val observedValues:Int,
+ val face:Face?=null,
+ val top:Face?=null,
 )
 
 data class PuzzleCapturePlan(
@@ -20,8 +22,11 @@ data class PuzzleCapturePlan(
 object PuzzleCapturePlans {
  private fun faces(puzzle:PuzzleId,size:Int)=PuzzleCapturePlan(
   puzzle,"Keep the same physical orientation while moving through all six faces.",
-  listOf("Top","Right","Front","Bottom","Left","Back").mapIndexed { i,name ->
-   CaptureStep("face-$i",name,"Show the complete $name face with every sticker visible.",size*size)
+  Face.entries.map { face ->
+   val top=when(face) { Face.U->Face.B;Face.D->Face.F;else->Face.U }
+   val name=face.label.replaceFirstChar { it.uppercase() }
+   val reference=CubeColor.entries[top.ordinal].label.lowercase()
+   CaptureStep("face-${face.ordinal}","$name face","Keep the $reference side above this face. Show all ${size*size} stickers.",size*size,face,top)
   }
  )
  val all=listOf(

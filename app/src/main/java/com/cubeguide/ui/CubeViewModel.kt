@@ -123,7 +123,7 @@ class CubeViewModel(private val saved: SavedStateHandle): ViewModel() {
   val required=rescanFace
   if(required!=null && detectedFace!=required) { stability.reset();progress=0f;message="Show the ${CubeColor.entries[required.ordinal].label.lowercase()} center face.";return }
   if(required==null && detectedFace in captures) { stability.reset();progress=0f;message="${center.label} is already captured. Show another face.";return }
-  progress=stability.accept(d.samples,System.currentTimeMillis(),d.corners)
+  progress=stability.accept(d.samples,android.os.SystemClock.elapsedRealtime(),d.corners)
   if(progress<1f) return
   captureFace(d.copy(samples=stability.stableSamples),detectedFace)
  }

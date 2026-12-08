@@ -25,6 +25,7 @@ import com.cubeguide.core.CubeState
 import com.cubeguide.core.PuzzleId
 import com.cubeguide.core.PuzzleRegistry
 import com.cubeguide.core.PuzzleSpec
+import com.cubeguide.core.PuzzleCapturePlans
 import com.cubeguide.play.VirtualCube
 import com.cubeguide.rendering.CubeView
 
@@ -64,14 +65,14 @@ internal fun RegularCubeScanPreparation(
                 Text(if(size==3) "Six center colors" else "Capture order", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf(
+                    (if(size==3) listOf(
                         CubeColor.GREEN,
                         CubeColor.RED,
                         CubeColor.BLUE,
                         CubeColor.ORANGE,
                         CubeColor.WHITE,
                         CubeColor.YELLOW,
-                    ).forEachIndexed { index, color ->
+                    ) else PuzzleCapturePlans.get(spec.id).steps.map { CubeColor.entries[it.face!!.ordinal] }).forEachIndexed { index, color ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
                                 Modifier.size(34.dp)

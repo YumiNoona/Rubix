@@ -40,9 +40,9 @@ fun CubeApp(vm: CubeViewModel = viewModel()) {
     val view = androidx.compose.ui.platform.LocalView.current
     DisposableEffect(vm.screen, preferences.keepAwake) {
         val old = view.keepScreenOn
-        view.keepScreenOn = preferences.keepAwake && vm.screen in setOf(
+        view.keepScreenOn = preferences.keepAwake && (vm.screen in setOf(
             Screen.SCAN, Screen.ANALYZING, Screen.SETUP, Screen.GUIDE, Screen.CORRECT, Screen.TIMER,
-        )
+        ) || vm.screen==Screen.PUZZLE_SOLVE)
         onDispose { view.keepScreenOn = old }
     }
 

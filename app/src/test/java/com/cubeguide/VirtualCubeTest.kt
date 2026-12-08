@@ -85,6 +85,14 @@ class VirtualCubeTest {
         assertTrue(plan.fold(scrambled) { state,move -> state.apply(move,record=false) }.solved)
     }
 
+    @Test fun pocketHintsSolveStickersWithoutRecordedHistory() {
+        val stickers=VirtualCube.solved(2).apply(Move.parse("R U F2 L'").first())
+        val scrambled=Move.parse("U F2 L'").fold(stickers) { cube,move -> cube.apply(move) }.copy(history=emptyList())
+        val plan=smartHintPlan(scrambled)
+        assertTrue(plan.isNotEmpty())
+        assertTrue(plan.fold(scrambled) { cube,move -> cube.apply(move,record=false) }.solved)
+    }
+
     @Test fun smartHintPlanFallsBackToExactHistoryForLargeCubes() {
         val scrambled=virtualScramble(5,10).fold(VirtualCube.solved(5)) { state,move -> state.apply(move) }
         val plan=smartHintPlan(scrambled)

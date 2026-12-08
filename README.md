@@ -2,7 +2,7 @@
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-7F52FF?logo=kotlin&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.0.1-238BFF)
+![Version](https://img.shields.io/badge/version-1.0.2-238BFF)
 ![Build checks](https://img.shields.io/badge/tests_%26_lint-passing-15824F)
 
 
@@ -84,7 +84,7 @@ On macOS/Linux use `./gradlew` with the same tasks. The APK is produced at `app/
 
 Instrumented tests need a connected device or accelerated emulator. Release builds enable R8, shrink unused resources and use the signing values in local `keystore.properties` when present.
 
-The repository reads release signing values from ignored `keystore.properties`. The published artifacts use the local Rubix upload key and version code 29. Keep that keystore and its credentials safe: Play Store updates must use the same upload key. Store-listing copy, privacy details and asset locations are documented in [Play Store release notes](docs/PLAY_STORE.md).
+The repository reads release signing values from ignored `keystore.properties`. The published artifacts use the local Rubix upload key and version code 30. Keep that keystore and its credentials safe: Play Store updates must use the same upload key. Store-listing copy, privacy details and asset locations are documented in [Play Store release notes](docs/PLAY_STORE.md).
 
 ## Project structure
 

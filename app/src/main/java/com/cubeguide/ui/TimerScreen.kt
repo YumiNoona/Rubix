@@ -34,8 +34,8 @@ internal fun TimerScreen() {
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var scrambleKey by rememberSaveable { mutableIntStateOf(0) }
     var readyState by remember { mutableStateOf(TimerReadyState.IDLE) }
-    val scramble = remember(scrambleKey) {
-        virtualScramble(3, 20).joinToString(" ") { it.notation }
+    val scramble by rememberSaveable(scrambleKey) {
+        mutableStateOf(virtualScramble(3, 20).joinToString(" ") { it.notation })
     }
     val records = preferences.timerRecords()
 

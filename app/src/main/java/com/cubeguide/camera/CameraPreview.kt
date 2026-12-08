@@ -40,7 +40,7 @@ import java.util.concurrent.Executors
     var lastFrame=0L
     analysis!!.setAnalyzer(executor) { image ->
      try {
-      val now=System.currentTimeMillis()
+      val now=android.os.SystemClock.elapsedRealtime()
       if(now-lastFrame>=120) {
        lastFrame=now
        val original=image.toBitmap()

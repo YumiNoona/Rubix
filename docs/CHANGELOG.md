@@ -1,3 +1,13 @@
+# 1.0.2
+
+- Kept 2×2/4×4 solution calculation alive when Review changes to Analyzing, removing a cancellation that could leave the solve flow stuck.
+- Unified preparation and capture order for regular cubes and added a geometrically correct neighboring-side orientation hint for every face.
+- Prevented automatic recapture of the face just recorded and aligned the scan outline with the fitted camera preview.
+- Used the 2×2 solver for hints from the current stickers, reset pending animations when cube size changes, and highlighted the selected inner/wide layer.
+- Made virtual controls scroll on short screens, preserved timer scrambles across recreation, and kept multi-puzzle scanning/guidance awake.
+- Added regressions for scan order, repeated live captures, 2×2 hints without history, native detection across all supported grids, and real screen transitions into 2×2/4×4 solving.
+- Added an opt-in release instrumentation target so future device checks can exercise the optimized build.
+
 # 1.0.1
 
 - Fixed live scanning for 2×2 and 4×4 through 7×7: the stability gate now uses the selected puzzle's actual sticker count instead of requiring a 3×3 grid.

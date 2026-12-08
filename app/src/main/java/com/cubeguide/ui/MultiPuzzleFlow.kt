@@ -44,6 +44,12 @@ import kotlinx.coroutines.*
 
 @Composable internal fun MultiPuzzleFlow(session:MultiPuzzleSession,onExit:()->Unit,onManualExit:()->Unit) {
  val feedback=rememberTouchFeedback();var leave by remember { mutableStateOf(false) }
+ LaunchedEffect(session,session.stage) {
+  if(session.stage==MultiPuzzleStage.ANALYZING) {
+   val result=withContext(Dispatchers.Default) { session.calculateSolution() }
+   session.acceptSolution(result)
+  }
+ }
  val back={
   when(session.stage) {
    MultiPuzzleStage.EDIT -> if(session.manualEntry) onManualExit() else session.cancelEdit()
@@ -96,9 +102,9 @@ internal fun puzzleFlowTitle(session:MultiPuzzleSession)=when(session.stage) {
  val context=LocalContext.current;val scope=rememberCoroutineScope();val feedback=rememberTouchFeedback()
  var permission by remember { mutableStateOf(ContextCompat.checkSelfPermission(context,Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED) }
  var torch by remember { mutableStateOf(false) };var flashAvailable by remember { mutableStateOf(false) };var progress by remember { mutableFloatStateOf(0f) };var detected by remember { mutableStateOf<Detection?>(null) };var importing by remember { mutableStateOf(false) };var image by remember { mutableStateOf<Bitmap?>(null) };var loading by remember { mutableStateOf(false) }
- val stability=remember(session.scanIndex,session.faceSize) { Stability(session.faceSize) }
+ val stability=remember(session,session.faceSize) { LiveFaceCapture(session.faceSize) }
  val request=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permission=it }
- fun accept(d:Detection) { if(d.samples.size==session.faceSize && session.addCapture(d.samples)) { feedback();progress=0f;detected=null } else if(d.samples.size!=session.faceSize) session.message=d.message }
+ fun accept(d:Detection) { if(d.samples.size==session.faceSize && session.addCapture(d.samples)) { stability.captured(d.samples);feedback();progress=0f;detected=null } else if(d.samples.size!=session.faceSize) session.message=d.message }
  val picker=rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
   if(uri==null) importing=false else scope.launch {
    loading=true
@@ -118,9 +124,12 @@ internal fun puzzleFlowTitle(session:MultiPuzzleSession)=when(session.stage) {
     importing && loading -> CircularProgressIndicator()
     importing && image!=null -> Image(image!!.asImageBitmap(),"Selected puzzle face",Modifier.fillMaxSize(),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
     permission -> {
-     CameraPreview(Modifier.fillMaxSize(),onDetection={ d -> detected=d;session.message=d.message;progress=stability.accept(d.samples,System.currentTimeMillis(),d.corners);if(progress>=1f) accept(d.copy(samples=stability.stableSamples)) },torch=torch,onFlashAvailable={flashAvailable=it},gridSize=session.spec.squareSize ?: 3,scanShape=session.spec.scanShape)
+     CameraPreview(Modifier.fillMaxSize(),onDetection={ d -> detected=d;progress=stability.accept(d,android.os.SystemClock.elapsedRealtime());session.message=if(stability.waitingForNextFace) "Face captured. Rotate to the next side." else d.message;if(progress>=1f) accept(d.copy(samples=stability.stableSamples)) },torch=torch,onFlashAvailable={flashAvailable=it},gridSize=session.spec.squareSize ?: 3,scanShape=session.spec.scanShape)
      Canvas(Modifier.fillMaxSize()) {
-      val points=detected?.corners.orEmpty().map { androidx.compose.ui.geometry.Offset(it.first*size.width,it.second*size.height) }
+      val ratio=detected?.aspectRatio ?: .75f
+      val width=minOf(size.width,size.height*ratio);val height=width/ratio
+      val left=(size.width-width)/2;val top=(size.height-height)/2
+      val points=detected?.corners.orEmpty().map { androidx.compose.ui.geometry.Offset(left+it.first*width,top+it.second*height) }
       if(points.size>=3) { val path=Path().apply { moveTo(points.first().x,points.first().y);points.drop(1).forEach { lineTo(it.x,it.y) };close() };drawPath(path,AccentBlue,style=Stroke(3.dp.toPx())) }
       else { val edge=size.minDimension*.72f;drawRoundRect(Color.White.copy(alpha=.5f),androidx.compose.ui.geometry.Offset((size.width-edge)/2,(size.height-edge)/2),androidx.compose.ui.geometry.Size(edge,edge),androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),style=Stroke(2.dp.toPx())) }
      }
@@ -157,15 +166,17 @@ private suspend fun decodePuzzlePhoto(context:android.content.Context,uri:androi
   val matrix=android.graphics.Matrix().apply { if(exif?.isFlipped==true) postScale(-1f,1f);postRotate(exif?.rotationDegrees?.toFloat() ?: 0f) }
   android.graphics.Bitmap.createBitmap(original,0,0,original.width,original.height,matrix,true).also { if(it!==original) original.recycle() }
  }
- check(org.opencv.android.OpenCVLoader.initLocal()) { "Image processing is unavailable." }
- val detection=FaceDetector(spec.squareSize!!).detect(bitmap)
+ val detection=try {
+  check(org.opencv.android.OpenCVLoader.initLocal()) { "Image processing is unavailable." }
+  FaceDetector(spec.squareSize!!).detect(bitmap)
+ } catch(error:Exception) { bitmap.recycle();throw error }
  return bitmap to detection
 }
 
 @Composable private fun CaptureProgress(total:Int,done:Int) { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) { repeat(total) { index -> Surface(Modifier.weight(1f).height(7.dp),shape=CircleShape,color=when { index<done->MaterialTheme.colorScheme.primary;index==done->MaterialTheme.colorScheme.secondary;else->MaterialTheme.colorScheme.surfaceContainerHighest }){} } } }
 
 @Composable private fun PuzzleReview(session:MultiPuzzleSession,onExit:()->Unit) {
- val scope=rememberCoroutineScope();var show3D by rememberSaveable { mutableStateOf(false) }
+ var show3D by rememberSaveable { mutableStateOf(false) }
  val issue=session.validation()
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
   Text("Does it match?",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold)
@@ -181,7 +192,7 @@ private suspend fun decodePuzzlePhoto(context:android.content.Context,uri:androi
   } }
   Spacer(Modifier.height(12.dp));Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
    OutlinedButton(onClick={session.beginEdit()},modifier=Modifier.weight(1f).height(54.dp),shape=RoundedCornerShape(17.dp),contentPadding=PaddingValues(horizontal=10.dp)){Icon(Icons.Rounded.Edit,"Edit colors",Modifier.size(20.dp));Spacer(Modifier.width(6.dp));Text("Edit",maxLines=1)}
-   if(session.supportsAutomaticSolution) Button(onClick={session.busy=true;session.stage=MultiPuzzleStage.ANALYZING;scope.launch { val result=withContext(Dispatchers.Default){session.calculateSolution()};session.acceptSolution(result) }},enabled=session.validation()==null&&!session.busy,modifier=Modifier.weight(1f).height(54.dp),shape=RoundedCornerShape(17.dp),contentPadding=PaddingValues(horizontal=10.dp)){Icon(Icons.Rounded.AutoFixHigh,"Solve",Modifier.size(20.dp));Spacer(Modifier.width(6.dp));Text("Solve",maxLines=1)}
+   if(session.supportsAutomaticSolution) Button(onClick={session.busy=true;session.stage=MultiPuzzleStage.ANALYZING},enabled=session.validation()==null&&!session.busy,modifier=Modifier.weight(1f).height(54.dp),shape=RoundedCornerShape(17.dp),contentPadding=PaddingValues(horizontal=10.dp)){Icon(Icons.Rounded.AutoFixHigh,"Solve",Modifier.size(20.dp));Spacer(Modifier.width(6.dp));Text("Solve",maxLines=1)}
    else FilledTonalButton(onClick=onExit,modifier=Modifier.weight(1f).height(54.dp),shape=RoundedCornerShape(17.dp),contentPadding=PaddingValues(horizontal=10.dp)){Icon(Icons.AutoMirrored.Rounded.ArrowForward,"Finish review",Modifier.size(20.dp));Spacer(Modifier.width(6.dp));Text("Done",maxLines=1)}
   };Spacer(Modifier.height(12.dp))
  }
