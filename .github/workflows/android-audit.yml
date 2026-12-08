@@ -59,3 +59,4 @@ jobs:
             app/build/outputs/androidTest-results/
             core/build/reports/tests/
             build/release-smoke/
+            app/build/outputs/apk/release/app-release.apk

@@ -14,8 +14,13 @@ def adb(*args):
 
 
 def nodes():
-    adb("shell", "uiautomator", "dump", "/sdcard/rubix-smoke.xml")
-    return list(ET.fromstring(adb("shell", "cat", "/sdcard/rubix-smoke.xml")).iter("node"))
+    try:
+        adb("shell", "rm", "-f", "/sdcard/rubix-smoke.xml")
+        adb("shell", "uiautomator", "dump", "/sdcard/rubix-smoke.xml")
+        return list(ET.fromstring(adb("shell", "cat", "/sdcard/rubix-smoke.xml")).iter("node"))
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
+        # Android may briefly expose no accessibility root during cold launch.
+        return []
 
 
 def find(label, timeout=35):
