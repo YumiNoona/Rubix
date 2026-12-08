@@ -39,7 +39,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew :core:test :app:testDebugUnitTest :app:connectedReleaseAndroidTest -PinstrumentedBuildType=release -PtestAbi=x86_64 --no-daemon
+          script: |
+            ./gradlew :core:test :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:assembleRelease -PtestAbi=x86_64 --no-daemon
+            adb uninstall com.cubeguide
+            adb install app/build/outputs/apk/release/app-release.apk
+            python3 scripts/release_smoke.py
       - name: Save test reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -49,3 +53,4 @@ jobs:
             app/build/reports/
             app/build/outputs/androidTest-results/
             core/build/reports/tests/
+            build/release-smoke/

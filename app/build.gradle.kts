@@ -9,7 +9,6 @@ val keystoreProperties = Properties().apply {
 
 android {
  namespace = "com.cubeguide"; compileSdk = 36
- testBuildType = providers.gradleProperty("instrumentedBuildType").getOrElse("debug")
  defaultConfig { applicationId = "com.cubeguide"; minSdk = 26; targetSdk = 36; versionCode = 30; versionName = "1.0.2"; ndk { abiFilters += (providers.gradleProperty("testAbi").orNull?.let { listOf(it) } ?: listOf("arm64-v8a", "armeabi-v7a")) }; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
 
  buildFeatures { compose = true }
