@@ -2,6 +2,11 @@ name: Android release audit
 
 on:
   workflow_dispatch:
+    inputs:
+      smoke_only:
+        description: Run only the signed release UI smoke test
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,8 +45,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
-            ./gradlew :core:test :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:assembleRelease -PtestAbi=x86_64 --no-daemon
-            adb uninstall com.cubeguide
+            if [ "${{ inputs.smoke_only }}" = "true" ]; then ./gradlew :app:assembleRelease -PtestAbi=x86_64 --no-daemon; else ./gradlew :core:test :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:assembleRelease -PtestAbi=x86_64 --no-daemon; fi
+            adb uninstall com.cubeguide || true
             adb install app/build/outputs/apk/release/app-release.apk
             python3 scripts/release_smoke.py
       - name: Save test reports
