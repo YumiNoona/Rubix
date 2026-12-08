@@ -5,6 +5,8 @@ import com.cubeguide.core.Move
 import com.cubeguide.play.VirtualCube
 import com.cubeguide.play.VirtualMove
 import com.cubeguide.play.virtualScramble
+import com.cubeguide.vision.Sample
+import com.cubeguide.vision.Stability
 import com.cubeguide.ui.smartHintPlan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,6 +14,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VirtualCubeTest {
+    @Test fun scannerStabilitySupportsEveryRegularCubeGrid() {
+        val sample=Sample(55.0,20.0,30.0,40.0,180.0,220.0)
+        listOf(4,9,16,25,36,49).forEach { count ->
+            val stability=Stability(count)
+            repeat(7) { frame -> stability.accept(List(count) { sample },frame*150L) }
+            assertEquals(count,stability.stableSamples.size)
+            assertEquals(1f,stability.accept(List(count) { sample },1050L))
+        }
+    }
     @Test fun everySupportedCubeReturnsToSolvedAfterMoveAndInverse() {
         for (size in 2..7) {
             for (face in Face.entries) {

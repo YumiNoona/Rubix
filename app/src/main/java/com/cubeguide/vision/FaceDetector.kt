@@ -67,7 +67,7 @@ class FaceDetector(private val gridSize:Int=3) {
     inside+=grayValue(warp,boundary-cell/4,pos)+grayValue(warp,pos,boundary-cell/4); count+=2
    }
    if(count>0 && inside/count-gap/count<4 && samples.all { it.distance(samples.first())<6 }) return Detection(emptyList(),emptyList(),"Couldn't locate the sticker grid. Show the entire cube face.")
-   return Detection(samples,ordered.map { (it.x/bitmap.width).toFloat() to (it.y/bitmap.height).toFloat() },"Hold steady to capture automatically")
+   return Detection(samples,ordered.map { (it.x/bitmap.width).toFloat() to (it.y/bitmap.height).toFloat() },"Face found. Hold steady or tap Capture face.")
   } finally { listOf(rgba,rgb,gray,edges,hierarchy,warp,lab,hsv).forEach { it.release() }; contours.forEach { it.release() }; transform?.release() }
  }
  private fun grayValue(mat: Mat,x: Int,y: Int): Double = mat.get(y,x).average()

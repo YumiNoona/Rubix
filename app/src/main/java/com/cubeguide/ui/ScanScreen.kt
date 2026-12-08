@@ -107,7 +107,7 @@ import com.cubeguide.core.*
    TextButton(onClick={importing=false;photo=null;detected=null},enabled=!loading,modifier=Modifier.fillMaxWidth()) { Text("Back to camera") }
   } else if(permission) {
    Box(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black)) {
-    CameraPreview(Modifier.fillMaxSize(),vm::detection,torch= torch,onFlashAvailable={flashAvailable=it})
+    CameraPreview(Modifier.fillMaxSize(),onDetection={ value -> detected=value;vm.detection(value) },torch= torch,onFlashAvailable={flashAvailable=it})
     Canvas(Modifier.fillMaxSize()) {
      val ratio=vm.cameraAspect; val w=minOf(size.width,size.height*ratio); val h=w/ratio; val left=(size.width-w)/2; val topOffset=(size.height-h)/2
      if(vm.corners.size==4) {
@@ -122,6 +122,10 @@ import com.cubeguide.core.*
    }
    Spacer(Modifier.height(14.dp)); LinearProgressIndicator(progress={vm.progress},modifier=Modifier.fillMaxWidth())
    Text(vm.message.ifBlank { "Fit one face inside the frame and hold steady." },modifier=Modifier.padding(vertical=12.dp),style=MaterialTheme.typography.bodyMedium)
+   if(detected?.samples?.size==9) {
+    Button(onClick={detected?.let { value -> if(vm.importFace(value)) detected=null }},modifier=Modifier.fillMaxWidth().height(52.dp),shape=RubixTokens.controlShape) { Icon(Icons.Rounded.PhotoCamera,null);Spacer(Modifier.width(8.dp));Text("Capture face") }
+    Spacer(Modifier.height(10.dp))
+   }
   } else {
    Surface(Modifier.fillMaxWidth().padding(vertical=24.dp),shape=RoundedCornerShape(24.dp),color=MaterialTheme.colorScheme.surfaceContainer) {
     Column(Modifier.padding(24.dp)) { Text("Ready when you are",style=MaterialTheme.typography.titleLarge); Spacer(Modifier.height(12.dp)); Text("Allow camera access or choose a clear face photo from your gallery."); Spacer(Modifier.height(20.dp)); Primary("Allow camera") { request.launch(Manifest.permission.CAMERA) } }

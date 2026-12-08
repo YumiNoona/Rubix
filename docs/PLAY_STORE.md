@@ -4,7 +4,7 @@
 
 - App name: **Rubix**
 - Package: `com.cubeguide`
-- Release: `1.0.0` (`versionCode 28`)
+- Release: `1.0.1` (`versionCode 29`)
 - Minimum Android: 8.0 / API 26
 - Target Android: API 36
 - Category: Puzzle

@@ -96,7 +96,7 @@ internal fun puzzleFlowTitle(session:MultiPuzzleSession)=when(session.stage) {
  val context=LocalContext.current;val scope=rememberCoroutineScope();val feedback=rememberTouchFeedback()
  var permission by remember { mutableStateOf(ContextCompat.checkSelfPermission(context,Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED) }
  var torch by remember { mutableStateOf(false) };var flashAvailable by remember { mutableStateOf(false) };var progress by remember { mutableFloatStateOf(0f) };var detected by remember { mutableStateOf<Detection?>(null) };var importing by remember { mutableStateOf(false) };var image by remember { mutableStateOf<Bitmap?>(null) };var loading by remember { mutableStateOf(false) }
- val stability=remember(session.scanIndex) { Stability() }
+ val stability=remember(session.scanIndex,session.faceSize) { Stability(session.faceSize) }
  val request=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permission=it }
  fun accept(d:Detection) { if(d.samples.size==session.faceSize && session.addCapture(d.samples)) { feedback();progress=0f;detected=null } else if(d.samples.size!=session.faceSize) session.message=d.message }
  val picker=rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -130,6 +130,10 @@ internal fun puzzleFlowTitle(session:MultiPuzzleSession)=when(session.stage) {
   }
   Spacer(Modifier.height(10.dp));LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
   Text(session.message.ifBlank { "Fit the full face in the frame and hold steady." },style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(vertical=10.dp))
+  if(!importing && detected?.samples?.size==session.faceSize) {
+   Button(onClick={detected?.let(::accept)},modifier=Modifier.fillMaxWidth().height(52.dp),shape=RubixTokens.controlShape){Icon(Icons.Rounded.PhotoCamera,null);Spacer(Modifier.width(8.dp));Text("Capture face")}
+   Spacer(Modifier.height(10.dp))
+  }
   if(importing) {
    Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { OutlinedButton(onClick={importing=false;image=null;detected=null},modifier=Modifier.weight(1f)){Text("Camera")};Button(onClick={detected?.let(::accept)},enabled=detected?.samples?.size==session.faceSize,modifier=Modifier.weight(1f)){Text("Add face")} }
   } else Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {

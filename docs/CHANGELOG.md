@@ -1,3 +1,9 @@
+# 1.0.1
+
+- Fixed live scanning for 2×2 and 4×4 through 7×7: the stability gate now uses the selected puzzle's actual sticker count instead of requiring a 3×3 grid.
+- Reduced false stability resets caused by normal handheld camera motion and small lighting shifts while retaining multi-frame capture verification.
+- Added regression coverage for all six supported regular-cube grid sizes.
+
 # 1.0.0
 
 - Prepared the first clean production release with a signed universal APK and Play Store Android App Bundle.
