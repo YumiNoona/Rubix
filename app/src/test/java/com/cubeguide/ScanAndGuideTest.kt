@@ -94,6 +94,23 @@ class ScanAndGuideTest {
   vm.manualPuzzle(PuzzleId.THREE_BY_THREE)
   assertEquals(Screen.REVIEW,vm.screen);assertEquals(PuzzleId.THREE_BY_THREE,vm.activePuzzle);assertTrue(vm.manualEntry)
  }
+ @Test fun homeManualEntryAlwaysUsesThreeByThreeAfterAnotherPuzzle() {
+  val vm=CubeViewModel(SavedStateHandle())
+  vm.manualPuzzle(PuzzleId.SEVEN_BY_SEVEN)
+  vm.home();vm.manual()
+  assertEquals(PuzzleId.THREE_BY_THREE,vm.activePuzzle)
+  assertEquals(54,vm.cube.stickers.size)
+ }
+ @Test fun cancellingAnEditorRestoresUncertainStickerWarningsAfterRecreation() {
+  val saved=SavedStateHandle(mapOf("screen" to "REVIEW","lowConfidence" to intArrayOf(0,9)))
+  val vm=CubeViewModel(saved)
+  vm.beginEdit()
+  vm.edit(0,vm.cube.stickers[0])
+  assertFalse(0 in vm.lowConfidence)
+  val restored=CubeViewModel(saved)
+  restored.cancelEdit()
+  assertEquals(setOf(0,9),restored.lowConfidence)
+ }
  @Test fun focusedEditorSupportsFaceNavigationUndoRedoAndCancel() {
   val vm=CubeViewModel(SavedStateHandle());vm.demo();val original=vm.cube
   vm.beginEdit(Face.F);assertEquals(Screen.EDIT,vm.screen);assertEquals(Face.F.ordinal,vm.editorFace)

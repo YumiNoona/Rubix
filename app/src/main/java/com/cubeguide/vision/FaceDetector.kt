@@ -8,7 +8,7 @@ import kotlin.math.*
 
 class FaceDetector(private val gridSize:Int=3) {
  init { require(gridSize in 2..7) }
- fun detect(bitmap: Bitmap): Detection {
+ fun detect(bitmap: Bitmap, aligned: Boolean = false): Detection {
   val rgba=Mat(); val rgb=Mat(); val gray=Mat(); val edges=Mat(); val hierarchy=Mat()
   val contours=mutableListOf<MatOfPoint>(); val warp=Mat(); val lab=Mat(); val hsv=Mat()
   var transform: Mat?=null
@@ -16,11 +16,13 @@ class FaceDetector(private val gridSize:Int=3) {
    Utils.bitmapToMat(bitmap,rgba); Imgproc.cvtColor(rgba,rgb,Imgproc.COLOR_RGBA2RGB)
    Imgproc.cvtColor(rgb,gray,Imgproc.COLOR_RGB2GRAY)
    if(Core.mean(gray).`val`[0]<35) return Detection(emptyList(),emptyList(),"Too dark. Move to a brighter area.")
+   if(!aligned) {
    Imgproc.GaussianBlur(gray,gray,Size(5.0,5.0),0.0)
    Imgproc.Canny(gray,edges,35.0,100.0)
    val kernel=Imgproc.getStructuringElement(Imgproc.MORPH_RECT,Size(5.0,5.0))
    try { Imgproc.morphologyEx(edges,edges,Imgproc.MORPH_CLOSE,kernel) } finally { kernel.release() }
    Imgproc.findContours(edges,contours,hierarchy,Imgproc.RETR_LIST,Imgproc.CHAIN_APPROX_SIMPLE)
+   }
    var best: Array<Point>?=null; var bestArea=0.0
    for(c in contours) {
     val area=abs(Imgproc.contourArea(c)); if(area<bitmap.width*bitmap.height*0.045 || area>bitmap.width*bitmap.height*0.88) continue
@@ -35,7 +37,11 @@ class FaceDetector(private val gridSize:Int=3) {
      if(area>bestArea) { bestArea=area; best=pts }
     } finally { curve.release(); approx.release() }
    }
-   val points=best ?: return Detection(emptyList(),emptyList(),"Show one complete face. Move closer and keep all stickers visible.")
+   val points=if(aligned) {
+    val edge=min(bitmap.width,bitmap.height)*0.7
+    val left=(bitmap.width-edge)/2;val top=(bitmap.height-edge)/2
+    arrayOf(Point(left,top),Point(left+edge,top),Point(left+edge,top+edge),Point(left,top+edge))
+   } else best ?: return Detection(emptyList(),emptyList(),"No face border found. Try Align grid, or move closer in even light.")
    val ordered=arrayOf(points.minBy { it.x+it.y },points.maxBy { it.x-it.y },points.maxBy { it.x+it.y },points.minBy { it.x-it.y })
    if(ordered.toSet().size!=4) return Detection(emptyList(),emptyList(),"Tilt the face toward the camera.")
    val source=MatOfPoint2f(*ordered); val target=MatOfPoint2f(Point(0.0,0.0),Point(299.0,0.0),Point(299.0,299.0),Point(0.0,299.0))
@@ -66,8 +72,8 @@ class FaceDetector(private val gridSize:Int=3) {
     gap+=grayValue(warp,boundary,pos)+grayValue(warp,pos,boundary)
     inside+=grayValue(warp,boundary-cell/4,pos)+grayValue(warp,pos,boundary-cell/4); count+=2
    }
-   if(count>0 && inside/count-gap/count<4 && samples.all { it.distance(samples.first())<6 }) return Detection(emptyList(),emptyList(),"Couldn't locate the sticker grid. Show the entire cube face.")
-   return Detection(samples,ordered.map { (it.x/bitmap.width).toFloat() to (it.y/bitmap.height).toFloat() },"Face found. Hold steady or tap Capture face.")
+   if(!aligned && count>0 && inside/count-gap/count<4 && samples.all { it.distance(samples.first())<6 }) return Detection(emptyList(),emptyList(),"Couldn't locate the sticker grid. Try Align grid.")
+   return Detection(samples,ordered.map { (it.x/bitmap.width).toFloat() to (it.y/bitmap.height).toFloat() },if(aligned) "Match each sticker to the grid, then tap Capture face." else "Face found. Hold steady or tap Capture face.")
   } finally { listOf(rgba,rgb,gray,edges,hierarchy,warp,lab,hsv).forEach { it.release() }; contours.forEach { it.release() }; transform?.release() }
  }
  private fun grayValue(mat: Mat,x: Int,y: Int): Double = mat.get(y,x).average()

@@ -10,7 +10,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -20,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -30,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cubeguide.core.PuzzleRegistry
 
-internal val AccentBlue = RubixBlueStrong
 private val rootScreens = setOf(Screen.HOME, Screen.PRACTICE, Screen.LEARN)
 
 @Composable
@@ -224,37 +221,19 @@ private fun screenTitle(vm: CubeViewModel) = when (vm.screen) {
 @Composable
 private fun RubixDock(selected: Screen, onSelect: (Screen) -> Unit, modifier: Modifier = Modifier) {
     val feedback = rememberTouchFeedback()
-    Box(modifier.padding(horizontal = 22.dp, vertical = 4.dp).fillMaxWidth().height(92.dp)) {
-        Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(72.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = .82f),
-        ) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 10.dp),verticalAlignment = Alignment.CenterVertically) {
-                DockItem("Practice",Icons.Rounded.SportsEsports,selected==Screen.PRACTICE,Modifier.weight(1f)) { feedback();onSelect(Screen.PRACTICE) }
-                Spacer(Modifier.weight(1f))
-                DockItem("Learn",Icons.Rounded.School,selected==Screen.LEARN,Modifier.weight(1f)) { feedback();onSelect(Screen.LEARN) }
-            }
-        }
-
-        Surface(
-            onClick = { feedback(); onSelect(Screen.HOME) },
-            modifier = Modifier.align(Alignment.TopCenter).size(68.dp).shadow(14.dp,CircleShape).semantics {
-                this.selected = selected == Screen.HOME
-                role = Role.Tab
-                contentDescription = "Solve"
-            },
-            shape = CircleShape,
-            color = if (selected == Screen.HOME) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
-            border = androidx.compose.foundation.BorderStroke(2.dp,MaterialTheme.colorScheme.primary.copy(alpha=.24f)),
-        ) {
-            Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                Icon(Icons.Rounded.ViewInAr,"Solve",Modifier.size(32.dp),tint=if(selected==Screen.HOME) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer)
-            }
+    Surface(
+        modifier = modifier.padding(horizontal = 20.dp, vertical = 12.dp).fillMaxWidth().height(72.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            DockItem("Practice", Icons.Rounded.SportsEsports, selected==Screen.PRACTICE, Modifier.weight(1f)) { feedback();onSelect(Screen.PRACTICE) }
+            DockItem("Solve", Icons.Rounded.ViewInAr, selected==Screen.HOME, Modifier.weight(1f)) { feedback();onSelect(Screen.HOME) }
+            DockItem("Learn", Icons.Rounded.School, selected==Screen.LEARN, Modifier.weight(1f)) { feedback();onSelect(Screen.LEARN) }
         }
     }
 }
-
 @Composable
 private fun DockItem(
     label: String,

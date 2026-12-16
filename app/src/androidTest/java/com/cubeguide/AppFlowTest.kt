@@ -123,6 +123,17 @@ class AppFlowTest {
   compose.onNodeWithContentDescription("Back").performClick()
   compose.onNodeWithText("Choose puzzle").assertExists()
  }
+ @Test fun outOfOrderCaptureImmediatelyUpdatesTheVisibleCounter() {
+  val vm=CubeViewModel(SavedStateHandle())
+  compose.runOnUiThread { vm.scan();compose.activity.setContent { CubeApp(vm) } }
+  compose.onNodeWithText("0 of 6 faces captured",substring=true).assertIsDisplayed()
+  compose.runOnUiThread {
+   val red=Sample(45.0,60.0,35.0,2.0,220.0,200.0)
+   Assert.assertTrue(vm.importFace(Detection(List(9) { red },emptyList(),"")))
+   Assert.assertEquals(0,vm.scanIndex)
+  }
+  compose.onNodeWithText("1 of 6 faces captured",substring=true).assertIsDisplayed()
+ }
 
  @Test fun homePreviewIsLabelFreeAndScanUsesPuzzlePicker() {
   compose.onNodeWithContentDescription("Cube scrambling and solving itself").assertExists()
@@ -205,6 +216,50 @@ class AppFlowTest {
 
 @RunWith(AndroidJUnit4::class)
 class VisionInstrumentedTest {
+ @Test fun alignedGridSamplesWithoutAnOuterBorderAtEverySize() {
+  Assert.assertTrue(OpenCVLoader.initLocal())
+  for(grid in 2..7) {
+   val colors=List(grid*grid) { CubeColor.entries[it%6] }
+   val bitmap=alignedFixture(grid,colors)
+   val detection=try { FaceDetector(grid).detect(bitmap,aligned=true) } finally { bitmap.recycle() }
+   Assert.assertEquals("$grid: ${detection.message}",grid*grid,detection.samples.size)
+   detection.samples.forEachIndexed { index,sample -> Assert.assertEquals(colors[index],ColorClassifier.nominal(sample)) }
+   Assert.assertEquals(.15f,detection.corners.first().first,.001f)
+  }
+ }
+
+ @Test fun nativeAlignedScansReachAVerifiedThreeByThreeSolution() {
+  Assert.assertTrue(OpenCVLoader.initLocal())
+  val target=CubeState.solved().apply(Move.parse("R U F2 L D"))
+  val vm=CubeViewModel(SavedStateHandle())
+  val instrumentation=InstrumentationRegistry.getInstrumentation()
+  instrumentation.runOnMainSync { vm.scan() }
+  // Scan in a deliberately different order, using pixels rather than prebuilt samples.
+  for(face in listOf(Face.B,Face.D,Face.R,Face.U,Face.L,Face.F)) {
+   val bitmap=alignedFixture(3,target.stickers.subList(face.ordinal*9,face.ordinal*9+9))
+   val detection=try { FaceDetector().detect(bitmap,aligned=true) } finally { bitmap.recycle() }
+   Assert.assertEquals(9,detection.samples.size)
+   instrumentation.runOnMainSync { Assert.assertTrue(vm.importFace(detection)) }
+  }
+  Assert.assertEquals(Screen.REVIEW,vm.screen)
+  Assert.assertEquals(target,vm.cube)
+  val solution=PuzzleSolverGate.solve(ThreeByThreeEngine,vm.cube)
+  Assert.assertTrue(solution is VerifiedSolution.Ready)
+  val ready=solution as VerifiedSolution.Ready
+  Assert.assertTrue(target.apply(Move.parse(ready.moves.joinToString(" "))).solved)
+ }
+
+ private fun alignedFixture(grid:Int,colors:List<CubeColor>):Bitmap {
+  val bitmap=Bitmap.createBitmap(600,800,Bitmap.Config.ARGB_8888)
+  val canvas=Canvas(bitmap);canvas.drawColor(Color.rgb(95,95,95))
+  val edge=420f;val cell=edge/grid
+  colors.forEachIndexed { index,color ->
+   val x=90f+index%grid*cell;val y=190f+index/grid*cell
+   canvas.drawRect(x+cell*.06f,y+cell*.06f,x+cell*.94f,y+cell*.94f,Paint().apply { this.color=color.argb.toInt() })
+  }
+  return bitmap
+ }
+
  @Test fun everySupportedGridRecognizesEachSticker() {
   Assert.assertTrue(OpenCVLoader.initLocal())
   for(grid in 2..7) for(light in listOf(.65f,1f)) for(tilt in listOf(false,true)) {

@@ -20,6 +20,7 @@ class MultiPuzzleSession(val puzzle:PuzzleId) {
  var busy by mutableStateOf(false)
  var manualEntry by mutableStateOf(false);private set
  private var originalColors:List<CubeColor>?=null
+ private var originalConfidence:List<Double> = emptyList()
  private var editReturnStage=MultiPuzzleStage.REVIEW
  private val editHistory=ArrayDeque<List<CubeColor>>()
  private val redoHistory=ArrayDeque<List<CubeColor>>()
@@ -69,8 +70,8 @@ class MultiPuzzleSession(val puzzle:PuzzleId) {
  private fun setReviewed(stickers:List<CubeColor>,scores:List<Double>) { colors.clear();colors.addAll(stickers);confidence=scores;message=validation() ?: if(supportsAutomaticSolution) "Scan verified. Check every face before solving." else "Capture complete. Check every sticker in review.";stage=MultiPuzzleStage.REVIEW }
  private fun reject(reason:String) { captures.clear();message=reason;stage=MultiPuzzleStage.SCAN }
 
- fun beginEdit(face:Int=0) { editReturnStage=stage;editFace=face.coerceIn(0,faceCount-1);originalColors=colors.toList();editHistory.clear();redoHistory.clear();canUndo=false;canRedo=false;stage=MultiPuzzleStage.EDIT }
- fun cancelEdit() { originalColors?.let { colors.clear();colors.addAll(it) };originalColors=null;editHistory.clear();redoHistory.clear();canUndo=false;canRedo=false;stage=editReturnStage }
+ fun beginEdit(face:Int=0) { editReturnStage=stage;editFace=face.coerceIn(0,faceCount-1);originalColors=colors.toList();originalConfidence=confidence;editHistory.clear();redoHistory.clear();canUndo=false;canRedo=false;stage=MultiPuzzleStage.EDIT }
+ fun cancelEdit() { originalColors?.let { colors.clear();colors.addAll(it) };confidence=originalConfidence;originalColors=null;editHistory.clear();redoHistory.clear();canUndo=false;canRedo=false;stage=editReturnStage }
  fun finishEdit() { originalColors=null;editHistory.clear();redoHistory.clear();canUndo=false;canRedo=false;confidence=List(colors.size){1.0};message=validMessage();stage=MultiPuzzleStage.REVIEW }
  fun setColor(index:Int,color:CubeColor) { if(index in colors.indices && color in availableColors && colors[index]!=color) { editHistory.addLast(colors.toList());if(editHistory.size>96) editHistory.removeFirst();redoHistory.clear();canUndo=true;canRedo=false;colors[index]=color;confidence=confidence.toMutableList().also { if(index in it.indices) it[index]=1.0 };message=validMessage() } }
  fun undoEdit() { if(editHistory.isEmpty()) return;redoHistory.addLast(colors.toList());val previous=editHistory.removeLast();colors.clear();colors.addAll(previous);canUndo=editHistory.isNotEmpty();canRedo=true;message=validMessage() }

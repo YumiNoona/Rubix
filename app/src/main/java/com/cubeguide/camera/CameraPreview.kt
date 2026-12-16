@@ -14,19 +14,19 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.cubeguide.vision.*
-import com.cubeguide.core.ScanShape
 import org.opencv.android.OpenCVLoader
 import java.util.concurrent.Executors
 
-@Composable fun CameraPreview(modifier: Modifier,onDetection: (Detection)->Unit,torch: Boolean=false,onFlashAvailable: (Boolean)->Unit={},gridSize:Int=3,scanShape:ScanShape=ScanShape.SQUARE_GRID) {
+@Composable fun CameraPreview(modifier: Modifier,onDetection: (Detection)->Unit,torch: Boolean=false,onFlashAvailable: (Boolean)->Unit={},gridSize:Int=3,aligned:Boolean=false) {
  val context=LocalContext.current; val lifecycle=LocalLifecycleOwner.current
  val callback by rememberUpdatedState(onDetection)
  val flashCallback by rememberUpdatedState(onFlashAvailable)
+ val alignedMode by rememberUpdatedState(aligned)
  var boundCamera by remember { mutableStateOf<Camera?>(null) }
  LaunchedEffect(boundCamera,torch) { boundCamera?.let { if(it.cameraInfo.hasFlashUnit()) it.cameraControl.enableTorch(torch) } }
  val previewView=remember { PreviewView(context).apply { scaleType=PreviewView.ScaleType.FIT_CENTER; implementationMode=PreviewView.ImplementationMode.COMPATIBLE } }
  AndroidView(factory={ previewView },modifier=modifier)
- DisposableEffect(lifecycle) {
+ DisposableEffect(lifecycle,gridSize) {
   val executor=Executors.newSingleThreadExecutor(); val handler=Handler(Looper.getMainLooper())
   val future=ProcessCameraProvider.getInstance(context); var provider: ProcessCameraProvider?=null
   var disposed=false; var preview: Preview?=null; var analysis: ImageAnalysis?=null
@@ -46,7 +46,7 @@ import java.util.concurrent.Executors
        val original=image.toBitmap()
        val matrix=Matrix().apply { postRotate(image.imageInfo.rotationDegrees.toFloat()) }
        val rotated=android.graphics.Bitmap.createBitmap(original,0,0,original.width,original.height,matrix,true)
-       val detection=try { squareDetector.detect(rotated).copy(aspectRatio=rotated.width.toFloat()/rotated.height) } finally { if(rotated!==original) rotated.recycle(); original.recycle() }
+       val detection=try { squareDetector.detect(rotated,alignedMode).copy(aspectRatio=rotated.width.toFloat()/rotated.height) } finally { if(rotated!==original) rotated.recycle(); original.recycle() }
        handler.post { if(!disposed) callback(detection) }
       }
      } catch(e: Exception) { handler.post { if(!disposed) callback(Detection(emptyList(),emptyList(),"Couldn't read the camera frame. Try again or edit colors manually.")) } }

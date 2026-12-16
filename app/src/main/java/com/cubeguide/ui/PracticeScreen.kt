@@ -14,8 +14,11 @@ import androidx.compose.ui.unit.dp
 internal fun PracticeScreen(vm: CubeViewModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(8.dp))
+        PageIntro("Make every turn count.",subtitle="Explore a cube or beat your personal best.")
+        Spacer(Modifier.height(24.dp))
         RubixActionCard(
             title = "Virtual cube",
+            subtitle = "Free play, challenges and guided hints",
             icon = Icons.Rounded.ViewInAr,
             accent = MaterialTheme.colorScheme.primary,
             onClick = { vm.open(Screen.VIRTUAL) },
@@ -23,6 +26,7 @@ internal fun PracticeScreen(vm: CubeViewModel) {
         Spacer(Modifier.height(RubixTokens.itemGap))
         RubixActionCard(
             title = "Cube timer",
+            subtitle = "Fresh scrambles. Your progress, saved.",
             icon = Icons.Rounded.Timer,
             accent = MaterialTheme.colorScheme.tertiary,
             onClick = { vm.open(Screen.TIMER) },

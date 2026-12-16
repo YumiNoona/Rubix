@@ -132,7 +132,7 @@ import com.cubeguide.core.*
   Text("Face highlight",style=MaterialTheme.typography.labelLarge)
   Spacer(Modifier.height(8.dp))
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-   listOf(0xFF58A6FF,0xFF63E6BE,0xFFFFD43B,0xFFFF6B9A,0xFFFFFFFF).forEach { value ->
+   listOf(0xFFE8BA73,0xFFA6C7AC,0xFFFFD43B,0xFFEAA393,0xFFF4EFE5).forEach { value ->
     val color=value.toInt()
     Surface(onClick={preferences.updateHighlightColor(color);feedback()},modifier=Modifier.weight(1f).aspectRatio(1.35f),shape=RoundedCornerShape(12.dp),color=Color(color),border=BorderStroke(if(preferences.highlightColor==color) 3.dp else 1.dp,if(preferences.highlightColor==color) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant)) {}
    }

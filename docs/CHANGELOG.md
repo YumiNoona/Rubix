@@ -1,3 +1,11 @@
+# 1.0.3
+
+- Replaced duplicated scanners with one camera/gallery lifecycle for 2×2–7×7.
+- Added explicit grid alignment for live and imported images when contour detection fails, plus a persistent capture action and matching sticker grid.
+- Paused the camera throughout gallery import, cleared stale detections and refreshed permissions after returning from Android settings.
+- Refreshed dark/light themes with charcoal, ivory and amber, an editorial Home layout, clearer size capabilities and a consistent navigation dock.
+- Fixed manual-entry puzzle selection, restored scan-confidence warnings when canceling edits, and made out-of-order captures update the visible counter immediately.
+- Added native grid-image and pixel-to-verified-solution regressions; removed obsolete binaries and superseded design documents.
 # 1.0.2
 
 - Kept 2×2/4×4 solution calculation alive when Review changes to Analyzing, removing a cancellation that could leave the solve flow stuck.

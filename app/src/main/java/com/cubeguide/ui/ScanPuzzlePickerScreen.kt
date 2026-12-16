@@ -23,6 +23,8 @@ import kotlin.math.max
 @Composable internal fun ScanPuzzlePickerScreen(onScan:(PuzzleId)->Unit) {
  val preferences=LocalAppPreferences.current
  Column(Modifier.fillMaxSize()) {
+  PageIntro("What's in your hands?",subtitle="Solve 2×2–4×4. Scan and review 5×5–7×7.")
+  Spacer(Modifier.height(16.dp))
   LazyVerticalGrid(columns=GridCells.Adaptive(140.dp),modifier=Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=8.dp,bottom=18.dp)) {
    items(PuzzleRegistry.all,key={it.id}) { puzzle ->
     val active=puzzle.id==preferences.puzzleId
@@ -33,6 +35,7 @@ import kotlin.math.max
      Column(Modifier.fillMaxSize().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
       PuzzleGlyph(puzzle,Modifier.size(72.dp));Spacer(Modifier.height(8.dp))
       Text(puzzle.shortName,style=MaterialTheme.typography.titleMedium,textAlign=TextAlign.Center,maxLines=1)
+      Text(if((puzzle.squareSize ?: 3)<=4) "Scan & solve" else "Scan & review",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
      }
     }
    }
@@ -58,7 +61,7 @@ import kotlin.math.max
 }
 
 @Composable private fun PuzzleGlyph(puzzle:PuzzleSpec,modifier:Modifier) {
- val primary=Color(0xFF2F8CFF);val yellow=Color(0xFFFFE43B);val red=Color(0xFFE83D54);val green=Color(0xFF1FA66A)
+ val primary=MaterialTheme.colorScheme.primary;val yellow=MaterialTheme.colorScheme.secondary;val red=MaterialTheme.colorScheme.tertiary;val green=MaterialTheme.colorScheme.outline
  Canvas(modifier) {
   val s=size.minDimension
     val n=puzzle.squareSize ?: 3;val gap=max(1.5f,s*0.025f);val edge=(s-(n-1)*gap)/n

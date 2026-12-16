@@ -18,7 +18,7 @@ class AppPreferences(context: Context) {
  var themeMode by mutableStateOf(runCatching { AppThemeMode.valueOf(storage.getString("themeMode",null) ?: "DARK") }.getOrDefault(AppThemeMode.DARK)); private set
  var cameraSensitivity by mutableFloatStateOf(storage.getFloat("cameraSensitivity",.0048f).coerceIn(.0028f,.007f)); private set
  var cameraFollowsFace by mutableStateOf(storage.getBoolean("cameraFollowsFace",false)); private set
- var highlightColor by mutableIntStateOf(storage.getInt("highlightColor",0xFF58A6FF.toInt())); private set
+ var highlightColor by mutableIntStateOf(storage.getInt("highlightColor",0xFFE8BA73.toInt())); private set
  var puzzleSize by mutableIntStateOf(storage.getInt("puzzleSize",3).coerceIn(2,7)); private set
  var puzzleId by mutableStateOf(com.cubeguide.core.PuzzleId.fromStorage(storage.getString("puzzleId",null))); private set
  var completedLessons by mutableStateOf(storage.getStringSet("completedLessons",emptySet())!!.mapNotNull { it.toIntOrNull() }.toSet()); private set

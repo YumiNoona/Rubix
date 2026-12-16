@@ -1,11 +1,5 @@
 package com.cubeguide.ui
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -22,24 +16,16 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import com.cubeguide.camera.CameraPreview
 import com.cubeguide.core.*
 import com.cubeguide.play.VirtualCube
 import com.cubeguide.play.VirtualMove
-import com.cubeguide.vision.*
 import kotlinx.coroutines.*
 
 @Composable internal fun MultiPuzzleFlow(session:MultiPuzzleSession,onExit:()->Unit,onManualExit:()->Unit) {
@@ -99,80 +85,17 @@ internal fun puzzleFlowTitle(session:MultiPuzzleSession)=when(session.stage) {
 }
 
 @Composable private fun PuzzleScanner(session:MultiPuzzleSession) {
- val context=LocalContext.current;val scope=rememberCoroutineScope();val feedback=rememberTouchFeedback()
- var permission by remember { mutableStateOf(ContextCompat.checkSelfPermission(context,Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED) }
- var torch by remember { mutableStateOf(false) };var flashAvailable by remember { mutableStateOf(false) };var progress by remember { mutableFloatStateOf(0f) };var detected by remember { mutableStateOf<Detection?>(null) };var importing by remember { mutableStateOf(false) };var image by remember { mutableStateOf<Bitmap?>(null) };var loading by remember { mutableStateOf(false) }
- val stability=remember(session,session.faceSize) { LiveFaceCapture(session.faceSize) }
- val request=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permission=it }
- fun accept(d:Detection) { if(d.samples.size==session.faceSize && session.addCapture(d.samples)) { stability.captured(d.samples);feedback();progress=0f;detected=null } else if(d.samples.size!=session.faceSize) session.message=d.message }
- val picker=rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-  if(uri==null) importing=false else scope.launch {
-   loading=true
-   runCatching { withContext(Dispatchers.Default) { decodePuzzlePhoto(context,uri,session.spec) } }.onSuccess { (bitmap,detection) -> image?.recycle();image=bitmap;detected=detection;session.message=if(detection.samples.size==session.faceSize) "Check the detected face, then add it." else detection.message }.onFailure { session.message=it.message ?: "Could not read that image." }
-   loading=false
-  }
- }
- DisposableEffect(image) { val current=image;onDispose { current?.recycle() } }
- Column(Modifier.fillMaxSize()) {
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
   val step=session.plan.steps[session.scanIndex]
-  Text(step.title,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-  Text(step.instruction,color=MaterialTheme.colorScheme.onSurfaceVariant)
-  Spacer(Modifier.height(10.dp));CaptureProgress(session.faceCount,session.captures.size)
+  PageIntro(step.title,subtitle=step.instruction)
   Spacer(Modifier.height(12.dp))
-  Box(Modifier.fillMaxWidth().weight(1f).heightIn(min=260.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black),contentAlignment=Alignment.Center) {
-   when {
-    importing && loading -> CircularProgressIndicator()
-    importing && image!=null -> Image(image!!.asImageBitmap(),"Selected puzzle face",Modifier.fillMaxSize(),contentScale=androidx.compose.ui.layout.ContentScale.Fit)
-    permission -> {
-     CameraPreview(Modifier.fillMaxSize(),onDetection={ d -> detected=d;progress=stability.accept(d,android.os.SystemClock.elapsedRealtime());session.message=if(stability.waitingForNextFace) "Face captured. Rotate to the next side." else d.message;if(progress>=1f) accept(d.copy(samples=stability.stableSamples)) },torch=torch,onFlashAvailable={flashAvailable=it},gridSize=session.spec.squareSize ?: 3,scanShape=session.spec.scanShape)
-     Canvas(Modifier.fillMaxSize()) {
-      val ratio=detected?.aspectRatio ?: .75f
-      val width=minOf(size.width,size.height*ratio);val height=width/ratio
-      val left=(size.width-width)/2;val top=(size.height-height)/2
-      val points=detected?.corners.orEmpty().map { androidx.compose.ui.geometry.Offset(left+it.first*width,top+it.second*height) }
-      if(points.size>=3) { val path=Path().apply { moveTo(points.first().x,points.first().y);points.drop(1).forEach { lineTo(it.x,it.y) };close() };drawPath(path,AccentBlue,style=Stroke(3.dp.toPx())) }
-      else { val edge=size.minDimension*.72f;drawRoundRect(Color.White.copy(alpha=.5f),androidx.compose.ui.geometry.Offset((size.width-edge)/2,(size.height-edge)/2),androidx.compose.ui.geometry.Size(edge,edge),androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),style=Stroke(2.dp.toPx())) }
-     }
-    }
-    else -> Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.padding(24.dp)) { Icon(Icons.Rounded.PhotoCamera,null,Modifier.size(42.dp));Spacer(Modifier.height(12.dp));Text("Camera permission is needed for live scanning.",textAlign=TextAlign.Center);Spacer(Modifier.height(16.dp));Button(onClick={request.launch(Manifest.permission.CAMERA)}){Text("Allow camera")} }
-   }
-  }
-  Spacer(Modifier.height(10.dp));LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
-  Text(session.message.ifBlank { "Fit the full face in the frame and hold steady." },style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(vertical=10.dp))
-  if(!importing && detected?.samples?.size==session.faceSize) {
-   Button(onClick={detected?.let(::accept)},modifier=Modifier.fillMaxWidth().height(52.dp),shape=RubixTokens.controlShape){Icon(Icons.Rounded.PhotoCamera,null);Spacer(Modifier.width(8.dp));Text("Capture face")}
-   Spacer(Modifier.height(10.dp))
-  }
-  if(importing) {
-   Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { OutlinedButton(onClick={importing=false;image=null;detected=null},modifier=Modifier.weight(1f)){Text("Camera")};Button(onClick={detected?.let(::accept)},enabled=detected?.samples?.size==session.faceSize,modifier=Modifier.weight(1f)){Text("Add face")} }
-  } else Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-   OutlinedButton(onClick={feedback();torch=!torch},enabled=permission&&flashAvailable,modifier=Modifier.weight(1f)){Icon(if(torch) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,null);Spacer(Modifier.width(6.dp));Text("Flash")}
-   OutlinedButton(onClick={feedback();torch=false;importing=true;picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))},modifier=Modifier.weight(1f)){Icon(Icons.Rounded.PhotoLibrary,null);Spacer(Modifier.width(6.dp));Text("Gallery")}
-  }
+  CaptureProgress(session.faceCount,session.captures.size)
   Spacer(Modifier.height(12.dp))
+  FaceScanner(session.spec.squareSize ?: 3) { value ->
+   if(session.addCapture(value.samples)) null else session.message
+  }
  }
 }
-
-private suspend fun decodePuzzlePhoto(context:android.content.Context,uri:android.net.Uri,spec:PuzzleSpec):Pair<Bitmap,Detection> {
- val bitmap=if(android.os.Build.VERSION.SDK_INT>=28) {
-  val source=android.graphics.ImageDecoder.createSource(context.contentResolver,uri)
-  android.graphics.ImageDecoder.decodeBitmap(source) { decoder,info,_ -> decoder.allocator=android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE;val scale=minOf(1f,1280f/maxOf(info.size.width,info.size.height));decoder.setTargetSize((info.size.width*scale).toInt().coerceAtLeast(1),(info.size.height*scale).toInt().coerceAtLeast(1)) }
- } else {
-  val bounds=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
-  context.contentResolver.openInputStream(uri).use { android.graphics.BitmapFactory.decodeStream(it,null,bounds) }
-  val options=android.graphics.BitmapFactory.Options().apply { while(maxOf(bounds.outWidth,bounds.outHeight)/inSampleSize>1280) inSampleSize*=2 }
-  val original=context.contentResolver.openInputStream(uri).use { android.graphics.BitmapFactory.decodeStream(it,null,options) } ?: error("Could not open that image.")
-  val exif=context.contentResolver.openInputStream(uri).use { stream -> stream?.let { androidx.exifinterface.media.ExifInterface(it) } }
-  val matrix=android.graphics.Matrix().apply { if(exif?.isFlipped==true) postScale(-1f,1f);postRotate(exif?.rotationDegrees?.toFloat() ?: 0f) }
-  android.graphics.Bitmap.createBitmap(original,0,0,original.width,original.height,matrix,true).also { if(it!==original) original.recycle() }
- }
- val detection=try {
-  check(org.opencv.android.OpenCVLoader.initLocal()) { "Image processing is unavailable." }
-  FaceDetector(spec.squareSize!!).detect(bitmap)
- } catch(error:Exception) { bitmap.recycle();throw error }
- return bitmap to detection
-}
-
 @Composable private fun CaptureProgress(total:Int,done:Int) { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) { repeat(total) { index -> Surface(Modifier.weight(1f).height(7.dp),shape=CircleShape,color=when { index<done->MaterialTheme.colorScheme.primary;index==done->MaterialTheme.colorScheme.secondary;else->MaterialTheme.colorScheme.surfaceContainerHighest }){} } } }
 
 @Composable private fun PuzzleReview(session:MultiPuzzleSession,onExit:()->Unit) {

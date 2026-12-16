@@ -28,6 +28,7 @@ class CubeViewModel(private val saved: SavedStateHandle): ViewModel() {
  var isReplay by mutableStateOf(saved.get<Boolean>("replay") ?: false); private set
  private var correctionOriginal: CubeState? = null
  private var editOriginal: CubeState? = decode(saved["editOriginal"])
+ private var editOriginalConfidence:Set<Int> = saved.get<IntArray>("editOriginalConfidence")?.toSet() ?: emptySet()
  var startingFace by mutableStateOf(Face.entries[saved.get<Int>("startingFace")?.coerceIn(0,5) ?: Face.U.ordinal]); private set
  var busy by mutableStateOf(false); private set
  var solveError by mutableStateOf<String?>(null); private set
@@ -37,7 +38,7 @@ class CubeViewModel(private val saved: SavedStateHandle): ViewModel() {
  var cameraAspect by mutableFloatStateOf(0.75f); private set
  var corners by mutableStateOf(emptyList<Pair<Float,Float>>()); private set
  var lowConfidence by mutableStateOf(saved.get<IntArray>("lowConfidence")?.toSet() ?: emptySet()); private set
- private val captures=mutableMapOf<Face,List<Sample>>()
+ private val captures=mutableStateMapOf<Face,List<Sample>>()
  val capturedFaces: Set<Face> get()=captures.keys.toSet()
  var virtualLessonTitle by mutableStateOf<String?>(saved.get<String>("virtualLessonTitle")); private set
  var virtualLessonScramble by mutableStateOf(saved.get<String>("virtualLessonScramble") ?: ""); private set
@@ -114,7 +115,7 @@ class CubeViewModel(private val saved: SavedStateHandle): ViewModel() {
   message=if(face!=null && captures.size!=6) "Calibration is needed; scan all six faces in the guided order." else ""
   screen=Screen.SCAN; save()
  }
- fun manual() { manualEntry=true;editHistory.clear();redoHistory.clear();canUndoEdit=false;canRedoEdit=false;solveError=null;captures.clear();cube=CubeState.solved();lowConfidence=emptySet();message="Tap a sticker to change its color. Centers define the six faces.";screen=Screen.REVIEW;save() }
+ fun manual() { activePuzzle=PuzzleId.THREE_BY_THREE;manualEntry=true;editHistory.clear();redoHistory.clear();canUndoEdit=false;canRedoEdit=false;solveError=null;captures.clear();cube=CubeState.solved();lowConfidence=emptySet();message="Tap a sticker to change its color. Centers define the six faces.";screen=Screen.REVIEW;save() }
  fun detection(d: Detection) {
   if(screen!=Screen.SCAN) return
   corners=d.corners; cameraAspect=d.aspectRatio; message=d.message
@@ -195,10 +196,10 @@ class CubeViewModel(private val saved: SavedStateHandle): ViewModel() {
  fun edit(index: Int,color: CubeColor) { if(busy) return;if(cube.stickers[index]==color) { lowConfidence=lowConfidence-index;save();return };editHistory.addLast(cube);if(editHistory.size>54) editHistory.removeFirst();redoHistory.clear();canUndoEdit=true;canRedoEdit=false;cube=CubeState(cube.stickers.toMutableList().also { it[index]=color });lowConfidence=lowConfidence-index;message=Validator.validate(cube)?.message ?: "Your cube is valid and ready to solve.";save() }
  fun undoEdit() { if(busy || editHistory.isEmpty()) return;redoHistory.addLast(cube);cube=editHistory.removeLast();canUndoEdit=editHistory.isNotEmpty();canRedoEdit=true;save() }
  fun redoEdit() { if(busy || redoHistory.isEmpty()) return;editHistory.addLast(cube);cube=redoHistory.removeLast();canUndoEdit=true;canRedoEdit=redoHistory.isNotEmpty();save() }
- fun beginEdit(face: Face=Face.U) { if(screen!=Screen.REVIEW || busy) return;editorFace=face.ordinal;editOriginal=cube;editHistory.clear();redoHistory.clear();canUndoEdit=false;canRedoEdit=false;screen=Screen.EDIT;save() }
+ fun beginEdit(face: Face=Face.U) { if(screen!=Screen.REVIEW || busy) return;editorFace=face.ordinal;editOriginal=cube;editOriginalConfidence=lowConfidence;saved["editOriginalConfidence"]=lowConfidence.toIntArray();editHistory.clear();redoHistory.clear();canUndoEdit=false;canRedoEdit=false;screen=Screen.EDIT;save() }
  fun selectEditorFace(face: Face) { if(screen==Screen.EDIT) { editorFace=face.ordinal;save() } }
- fun cancelEdit() { if(screen!=Screen.EDIT) return;editOriginal?.let { cube=it };editOriginal=null;editHistory.clear();redoHistory.clear();canUndoEdit=false;canRedoEdit=false;screen=Screen.REVIEW;save() }
- fun finishEdit() { if(screen!=Screen.EDIT) return;editOriginal=null;editHistory.clear();redoHistory.clear();canUndoEdit=false;canRedoEdit=false;screen=Screen.REVIEW;save() }
+ fun cancelEdit() { if(screen!=Screen.EDIT) return;editOriginal?.let { cube=it };lowConfidence=editOriginalConfidence;saved.remove<IntArray>("editOriginalConfidence");editOriginal=null;editHistory.clear();redoHistory.clear();canUndoEdit=false;canRedoEdit=false;screen=Screen.REVIEW;save() }
+ fun finishEdit() { if(screen!=Screen.EDIT) return;saved.remove<IntArray>("editOriginalConfidence");editOriginal=null;editHistory.clear();redoHistory.clear();canUndoEdit=false;canRedoEdit=false;screen=Screen.REVIEW;save() }
  val validationIssue: ValidationIssue? get() = Validator.validate(cube)
 
  fun rotateFace(face: Face) {

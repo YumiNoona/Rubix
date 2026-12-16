@@ -1,61 +1,38 @@
-# Verification for Rubix 1.0.2
+# Verification — Rubix 1.0.3
 
-This document records the current checks and their limits. A compiled instrumentation APK is not evidence that its device tests ran.
+Executed on 16 December 2026 with JDK 17, Android SDK 36 and an Android 15 x86_64 emulator.
 
-## Current executed checks
+## Checks
 
-- Core JVM tests: solver replay, physical validators, 2×2/3×3/4×4 turns, holding orientations, scan rotation recovery, and capture-plan geometry.
-- Android JVM tests: classification, all 2×2–7×7 stability grids, duplicate live-capture suppression, manual editing, scan/guide navigation, virtual layer turns, sticker-based 2×2 hints, timer formatting, and complete synthetic scan-to-solved sessions.
-- Release lint, R8 minification, resource shrinking, signed ARM APK and signed AAB assembly.
-- Release instrumentation APK compilation, including its own R8 pass.
-- APK signature, version, supported ABIs, ZIP alignment and ARM64 native-library alignment checks.
+- Core JVM tests: 30 passed, including cube geometry, physical validators, solver replay, scan orientation and holding/capture plans.
+- App JVM tests: 43 passed, including classification, stability, duplicate capture suppression, manual editing, confidence restoration, guide progression, virtual turns and timer formatting.
+- Device suite: 19 passed, including native OpenCV fixtures for every supported grid, lighting/perspective variations, explicit alignment without an outer border, native pixels through a verified 3×3 solution, out-of-order capture counter updates, 2×2/4×4 Review → Analyzing → Setup → Guide, and virtual turn/undo for every size.
+- Debug Android lint: no errors. Existing dependency-update, launcher-asset and style warnings remain.
+- Default debug APK: ARM 32-bit and ARM64. Emulator tests use a separate x86_64 build. R8 optimization and unsigned release APK assembly also passed.
 
-## Device test status
+## Interactive checks
 
-The preceding 1.0.1 revision ran 11 debug instrumentation tests on an Android 15 emulator. That result does not validate this revision.
+The actual Android photo picker opened and imported a generated borderless face. Automatic detection reported that the border was missing; switching to Align grid detected all nine stickers and enabled Add this face. Adding it returned to the scanner. Canceling the picker also returned to scanning. Home, scan preparation, the scanner and gallery controls were visually inspected on a 411dp-wide emulator.
 
-For 1.0.2, the device suite was expanded to 16 tests. It now includes actual Review → Analyzing → Setup transitions for 2×2 and 4×4, virtual turn/undo at every size, on-demand hints, and 24 native detector fixtures spanning every supported grid at two brightness levels and two perspectives.
-
-Execution of the expanded suite is pending. On this audit host, WHPX initialization failed with access denied (`80070005`). Software-acceleration attempts remained offline and did not boot. No connected physical phone was available. The test APK compiles; these 16 runtime tests have not passed on this revision.
+These are controlled image fixtures and emulator checks. No physical camera, hardware flash or physical execution of a solution has been verified on this host.
 
 ## Reproduce
 
-Standard checks and phone release artifacts:
-
 ```powershell
-.\gradlew.bat :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease
-```
-
-Debug device suite:
-
-```powershell
+.\gradlew.bat :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 .\gradlew.bat :app:connectedDebugAndroidTest -PtestAbi=x86_64
 ```
 
-Optimized release device suite:
+The emulator must be fully booted and its user unlocked before invoking device tests. For a connected ARM phone, omit `-PtestAbi=x86_64`. Reports are generated in `core/build/reports/tests`, `app/build/reports/tests`, `app/build/reports/androidTests` and `app/build/reports/lint-results-debug.html`.
 
-```powershell
-.\gradlew.bat :app:connectedReleaseAndroidTest -PinstrumentedBuildType=release -PtestAbi=x86_64
-```
+## Remaining acceptance
 
-For an ARM phone, omit `-PtestAbi=x86_64`. Release tests require local signing configuration. A debug installation may need removal before installing the production-signed package because the certificates differ.
+Complete scans and physical solves still need verification on multiple phones and cube brands. Include stickered/stickerless cubes, daylight, indoor lighting, shadow, glare, red/orange shades, device rotation, all capture poses, permission denial/regrant, gallery EXIF orientation, background/resume and enlarged fonts. Align grid requires the face to match the central guide exactly; imported photos must be centered accordingly.
 
-## Bugs covered by this audit
+Incomplete scans and multi-puzzle sessions do not survive process death. Confirmed 3×3 review/guide data is saved. 5×5–7×7 offer capture, review, manual correction and virtual play; automatic physical solving remains unavailable.
 
-- The solve coroutine lives above the Review/Analyzing switch, so changing the visible child screen does not cancel calculation.
-- Capture-order colors and camera instructions both derive from the canonical URFDLB plan. Each face names the neighbor that must be above it; a geometry test verifies those directions.
-- A held face does not advance automatic capture twice. Explicit Capture face remains available for intentional confirmation.
-- Camera outlines use the same aspect fit as the camera preview.
-- Pocket-cube hints solve the stickers even without recorded turn history.
-- Changing virtual size discards the old pending animation, and inner/wide selection outlines the moving layer.
-- Virtual controls scroll on shorter screens, timer scrambles survive recreation, and multi-puzzle guidance keeps the screen awake.
+## Release status
 
-## Physical acceptance still required
+The published `dist/Rubix.apk` is an R8-optimized release build signed with the existing local development certificate. Android's APK verifier confirms valid v2/v3 signatures. It includes ARM32 and ARM64 native libraries. Native image tests and UI tests ran on the debug x86_64 build; the optimized ARM package has not been run on a physical phone.
 
-Test complete scans and physical solves on multiple Android devices and cube manufacturers, with stickered and stickerless cubes. Include daylight, indoor light, shadow, glare, perspective, different red/orange shades, all six capture poses, permission denial, gallery orientation, background/resume, and physical execution of normal/inverse/double/wide moves. Check small-phone, tablet and enlarged-font layouts.
-
-Synthetic fixtures establish code behavior; they do not establish real-camera accuracy or a guarantee of perfect recognition. Every returned automatic solution must replay to solved before the guide opens. 5×5–7×7 currently support capture/review/manual correction and virtual play; automatic physical-puzzle solutions remain unavailable.
-
-## Signing
-
-Published APK/AAB files use the Rubix production upload key from ignored local `keystore.properties`. Signing secrets are not committed. Preserve the keystore for future compatible updates.
+The original production certificate was compared with the preview certificate and they differ. No production signing key is configured on this host, so this preview cannot update the old production installation or serve as a Play Store update. Preserve the original upload keystore for future production releases. No signing keys or credentials are committed.

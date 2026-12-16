@@ -7,6 +7,18 @@ import kotlin.test.*
 import org.junit.Test
 
 class MultiPuzzleSessionTest {
+ @Test fun cancelledColorEditRestoresConfidenceAlongWithStickers() {
+  val session=MultiPuzzleSession(PuzzleId.TWO_BY_TWO)
+  session.beginManual();session.finishEdit()
+  val colors=session.colors.toList()
+  val confidence=List(24) { if(it==0) .1 else 1.0 }
+  session.confidence=confidence
+  session.beginEdit();session.setColor(0,CubeColor.RED)
+  assertTrue(0 !in session.lowConfidence)
+  session.cancelEdit()
+  assertEquals(colors,session.colors.toList())
+  assertEquals(confidence,session.confidence)
+ }
  private val samples=mapOf(
   CubeColor.WHITE to Sample(90.0,0.0,2.0,0.0,20.0,230.0),
   CubeColor.RED to Sample(45.0,60.0,35.0,2.0,220.0,200.0),
