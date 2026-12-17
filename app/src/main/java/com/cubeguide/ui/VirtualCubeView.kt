@@ -27,7 +27,31 @@ private data class VP(val x: Float, val y: Float, val z: Float) {
 }
 
 private fun Vec.vp() = VP(x.toFloat(), y.toFloat(), z.toFloat())
-private data class VQuad(val points: List<VP>, val color: Color, val sticker: Boolean, val highlighted: Boolean = false)
+private data class VQuad(val points: List<VP>, val color: Color, val sticker: Boolean, val highlighted: Boolean, val depth: Float)
+
+private data class Tile(val position: VP, val normal: VP, val center: VP, val corners: List<VP>, val sticker: Int)
+
+private fun cubeMesh(size: Int): List<Tile> = buildList {
+    val edge = size - 1
+    fun tile(position: VP, face: Face, sticker: Int) {
+        val normal = Geometry.normals[face.ordinal].vp()
+        val center = position + normal * (if(sticker < 0) .97f else .985f)
+        val half = if(sticker < 0) .97f else .82f
+        val right = Geometry.rights[face.ordinal].vp() * half
+        val down = Geometry.downs[face.ordinal].vp() * half
+        add(Tile(position, normal, center, listOf(center + right * -1f + down * -1f,
+            center + right + down * -1f, center + right + down, center + right * -1f + down), sticker))
+    }
+    for(x in -edge..edge step 2) for(y in -edge..edge step 2) for(z in -edge..edge step 2) {
+        if(maxOf(abs(x),abs(y),abs(z)) == edge) {
+            val position = VP(x.toFloat(), y.toFloat(), z.toFloat())
+            Face.entries.forEach { tile(position,it,-1) }
+        }
+    }
+    VirtualCube.geometry(size).forEachIndexed { index,geometry ->
+        tile(geometry.position.vp(),Face.entries[index/(size*size)],index)
+    }
+}
 
 /**
  * One renderer for every regular cube size. Its camera target and scale remain fixed
@@ -43,12 +67,14 @@ internal fun VirtualCubeView(
     highlightFace: Face? = null,
     highlightMove: VirtualMove? = null,
     focusFace: Face? = null,
+    pauseHalfTurns: Boolean = true,
     onAnimationProgress: (Float) -> Unit = {},
 ) {
     val preferences = LocalAppPreferences.current
     val highlightColor = Color(preferences.highlightColor)
     var yaw by remember { mutableFloatStateOf(-0.58f) }
     var pitch by remember { mutableFloatStateOf(0.48f) }
+    val mesh = remember(cube.size) { cubeMesh(cube.size) }
     val turn = remember(cube.stickers, move) { Animatable(0f) }
     val progressCallback by rememberUpdatedState(onAnimationProgress)
 
@@ -71,7 +97,10 @@ internal fun VirtualCubeView(
     LaunchedEffect(turn, replay) {
         if (move != null) {
             turn.snapTo(0f)
-            if(move.turns==2) { turn.animateTo(.5f,tween(preferences.animationMillis));delay(180) }
+            if (move.turns == 2 && pauseHalfTurns) {
+                turn.animateTo(.5f, tween(preferences.animationMillis))
+                delay(180)
+            }
             turn.animateTo(1f,tween(preferences.animationMillis))
         }
     }
@@ -123,73 +152,41 @@ internal fun VirtualCubeView(
         fun isHighlighted(position: VP) = highlightAxis != null &&
             highlightedLayers.any { abs(position.dot(highlightAxis) - it) < .01f }
 
+        val ca=cos(angle);val sa=sin(angle)
+        val cy=cos(yaw);val sy=sin(yaw);val cp=cos(pitch);val sp=sin(pitch)
         fun rotate(point: VP, position: VP): VP {
             if (axis == null || !isMoving(position)) return point
-            return point * cos(angle) + axis.cross(point) * sin(angle) +
-                axis * (axis.dot(point) * (1 - cos(angle)))
+            return point * ca + axis.cross(point) * sa +
+                axis * (axis.dot(point) * (1 - ca))
         }
 
         fun camera(point: VP): VP {
-            val x = point.x * cos(yaw) + point.z * sin(yaw)
-            val z = -point.x * sin(yaw) + point.z * cos(yaw)
+            val x = point.x * cy + point.z * sy
+            val z = -point.x * sy + point.z * cy
             return VP(
                 x,
-                point.y * cos(pitch) - z * sin(pitch),
-                point.y * sin(pitch) + z * cos(pitch),
-            )
-        }
-
-        val quads = mutableListOf<VQuad>()
-        val coordinates = (0 until cube.size).map { -edge + it * 2f }
-
-        // Build actual cubies, just like the renderer used on Home. Drawing only six
-        // sticker planes made adjacent faces overlap like loose cards at some angles.
-        coordinates.forEach { x ->
-            coordinates.forEach { y ->
-                coordinates.forEach { z ->
-                    if (abs(x) == edge || abs(y) == edge || abs(z) == edge) {
-                        val position = VP(x, y, z)
-                        Face.entries.forEach { face ->
-                            val normal = Geometry.normals[face.ordinal].vp()
-                            val right = Geometry.rights[face.ordinal].vp()
-                            val down = Geometry.downs[face.ordinal].vp()
-                            val center = position + normal * .97f
-                            val points = listOf(
-                                center + right * -.97f + down * -.97f,
-                                center + right * .97f + down * -.97f,
-                                center + right * .97f + down * .97f,
-                                center + right * -.97f + down * .97f,
-                            ).map { camera(rotate(it, position)) }
-                            quads += VQuad(points, Color(0xFF151C1A), false)
-                        }
-                    }
-                }
-            }
-        }
-
-        VirtualCube.geometry(cube.size).forEachIndexed { index, geometry ->
-            val position = geometry.position.vp()
-            val normal = geometry.normal.vp()
-            val right = geometry.right.vp()
-            val down = geometry.down.vp()
-            val center = position + normal * .985f
-            val half = .80f
-            val points = listOf(
-                center + right * -half + down * -half,
-                center + right * half + down * -half,
-                center + right * half + down * half,
-                center + right * -half + down * half,
-            ).map { camera(rotate(it, position)) }
-            val faceHighlighted = index / (cube.size * cube.size) == highlightFace?.ordinal
-            quads += VQuad(
-                points,
-                Color(preferences.color(cube.stickers[index])),
-                true,
-                faceHighlighted || isHighlighted(position),
+                point.y * cp - z * sp,
+                point.y * sp + z * cp,
             )
         }
 
         val cameraDistance = max(8f, edge * 3.2f + 7f)
+        val eye = VP(0f,0f,cameraDistance)
+        val quads = mutableListOf<VQuad>()
+        for(tile in mesh) {
+            if (tile.sticker < 0 && tile.position.dot(tile.normal) < edge) {
+                // Internal plastic is visible only at a rotating layer boundary.
+                if (axis == null || tile.normal.dot(axis) == 0f ||
+                    isMoving(tile.position) == isMoving(tile.position + tile.normal * 2f)) continue
+            }
+            val center = camera(rotate(tile.center,tile.position))
+            val normal = camera(rotate(tile.normal,tile.position))
+            if(normal.dot(eye + center * -1f) <= 0f) continue
+            val sticker=tile.sticker
+            val highlight=sticker >= 0 && (sticker/(cube.size*cube.size)==highlightFace?.ordinal || isHighlighted(tile.position))
+            val color=if(sticker<0) Color(0xFF131513) else Color(preferences.color(cube.stickers[sticker]))
+            quads += VQuad(tile.corners.map { camera(rotate(it,tile.position)) },color,sticker>=0,highlight,center.z)
+        }
         fun perspective(point: VP): Pair<Float, Float> {
             val factor = cameraDistance / (cameraDistance - point.z)
             return point.x * factor to -point.y * factor
@@ -205,13 +202,7 @@ internal fun VirtualCubeView(
         }
 
         quads
-            .filter { quad ->
-                val center = quad.points.reduce { a, b -> a + b } * .25f
-                val inward = (quad.points[1] + quad.points[0] * -1f)
-                    .cross(quad.points[3] + quad.points[0] * -1f)
-                inward.dot(VP(0f, 0f, cameraDistance) + center * -1f) < -.0001f
-            }
-            .sortedBy { quad -> quad.points.map { it.z }.average() }
+            .sortedBy { it.depth }
             .forEach { quad ->
                 val points = quad.points.map(::project)
                 val path = Path().apply {
@@ -221,14 +212,6 @@ internal fun VirtualCubeView(
                 }
                 drawPath(path, quad.color)
                 if (quad.sticker) {
-                    drawPath(
-                        path,
-                        brush = Brush.linearGradient(
-                            listOf(Color.White.copy(alpha = .10f), Color.Transparent),
-                            points[0],
-                            points[2],
-                        ),
-                    )
                     drawPath(path, if(quad.highlighted) highlightColor else Color(0xFF07100E), style = Stroke(if(quad.highlighted) max(3.2f,6f-cube.size*.2f) else max(1.2f, 4.2f - cube.size * .32f)))
                 }
             }

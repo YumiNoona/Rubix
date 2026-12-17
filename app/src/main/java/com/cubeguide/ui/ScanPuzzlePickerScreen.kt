@@ -61,10 +61,23 @@ import kotlin.math.max
 }
 
 @Composable private fun PuzzleGlyph(puzzle:PuzzleSpec,modifier:Modifier) {
- val primary=MaterialTheme.colorScheme.primary;val yellow=MaterialTheme.colorScheme.secondary;val red=MaterialTheme.colorScheme.tertiary;val green=MaterialTheme.colorScheme.outline
+ val n=puzzle.squareSize ?: 3
  Canvas(modifier) {
-  val s=size.minDimension
-    val n=puzzle.squareSize ?: 3;val gap=max(1.5f,s*0.025f);val edge=(s-(n-1)*gap)/n
-    repeat(n*n) { i -> drawRoundRect(listOf(yellow,primary,red,green)[(i+i/n)%4],Offset(i%n*(edge+gap),i/n*(edge+gap)),androidx.compose.ui.geometry.Size(edge,edge),androidx.compose.ui.geometry.CornerRadius(edge*0.12f)) }
+  val scale=size.minDimension
+  fun point(x:Float,y:Float)=Offset(x*scale,y*scale)
+  fun face(origin:Offset,across:Offset,down:Offset,color:Color) {
+   for(row in 0 until n) for(col in 0 until n) {
+    val start=origin+across*(col.toFloat()/n)+down*(row.toFloat()/n)
+    val dx=across/n.toFloat();val dy=down/n.toFloat()
+    val tile=androidx.compose.ui.graphics.Path().apply {
+     moveTo(start.x,start.y);lineTo(start.x+dx.x,start.y+dx.y)
+     lineTo(start.x+dx.x+dy.x,start.y+dx.y+dy.y);lineTo(start.x+dy.x,start.y+dy.y);close()
+    }
+    drawPath(tile,color)
+    drawPath(tile,Color(0xFF131311),style=androidx.compose.ui.graphics.drawscope.Stroke(scale*.014f))
+   }
+  }
+  val left=point(.03f,.26f);val a=point(.47f,.22f);val b=point(.47f,-.22f);val vertical=point(0f,.50f)
+  face(left,a,b,Color(0xFFFFD600));face(left,a,vertical,Color(0xFF00AF69));face(left+a,b,vertical,Color(0xFFEF392D))
  }
 }

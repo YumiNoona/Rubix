@@ -34,6 +34,6 @@ import com.cubeguide.rendering.CubeView
    }
   }
   Spacer(Modifier.height(22.dp)); RubixPrimaryButton("Solve another",vm::openScanPicker,icon=Icons.Rounded.Refresh)
-  TextButton(onClick={vm.viewSolution()},enabled=vm.moves.isNotEmpty()) { Text("View solution again") }
+  if(vm.moves.isNotEmpty()) OutlinedButton(onClick=vm::viewSolution) { Text("Replay moves") }
  }
 }

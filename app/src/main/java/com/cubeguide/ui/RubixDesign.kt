@@ -24,15 +24,15 @@ internal object RubixTokens {
     val modalShape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
 }
 
-internal val RubixGold = Color(0xFFE8BA73)
-internal val RubixSage = Color(0xFFA6C7AC)
+internal val RubixGold = Color(0xFFFFB000)
+internal val RubixSage = Color(0xFF46D698)
 
 internal fun rubixDarkScheme() = darkColorScheme(
     primary = RubixGold,
     onPrimary = Color(0xFF281C0C),
     primaryContainer = Color(0xFF463522),
     onPrimaryContainer = Color(0xFFFFDDB0),
-    secondary = Color(0xFFD5C6AF),
+    secondary = Color(0xFFF3C26B),
     onSecondary = Color(0xFF292319),
     secondaryContainer = Color(0xFF3E372D),
     onSecondaryContainer = Color(0xFFF1E2CD),
@@ -44,13 +44,13 @@ internal fun rubixDarkScheme() = darkColorScheme(
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF652B26),
     onErrorContainer = Color(0xFFFFDAD4),
-    background = Color(0xFF141412),
-    onBackground = Color(0xFFF4EFE5),
+    background = Color(0xFF0D0E10),
+    onBackground = Color(0xFFFFFFFF),
     inverseSurface = Color(0xFFEAE4D8),
     inverseOnSurface = Color(0xFF24241F),
-    inversePrimary = Color(0xFF805421),
-    surface = Color(0xFF141412),
-    surfaceDim = Color(0xFF141412),
+    inversePrimary = Color(0xFF985000),
+    surface = Color(0xFF0D0E10),
+    surfaceDim = Color(0xFF0D0E10),
     surfaceBright = Color(0xFF3B3A35),
     surfaceVariant = Color(0xFF37362F),
     surfaceContainerLowest = Color(0xFF10100F),
@@ -61,12 +61,12 @@ internal fun rubixDarkScheme() = darkColorScheme(
     surfaceTint = RubixGold,
     outline = Color(0xFF969184),
     outlineVariant = Color(0xFF454239),
-    onSurface = Color(0xFFF4EFE5),
-    onSurfaceVariant = Color(0xFFC2BCAF),
+    onSurface = Color(0xFFFFFFFF),
+    onSurfaceVariant = Color(0xFFD1D1CC),
 )
 
 internal fun rubixLightScheme() = lightColorScheme(
-    primary = Color(0xFF805421),
+    primary = Color(0xFF985000),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFF3DFC1),
     onPrimaryContainer = Color(0xFF32210D),
@@ -79,25 +79,25 @@ internal fun rubixLightScheme() = lightColorScheme(
     error = Color(0xFFBA1A1A),
     tertiaryContainer = Color(0xFFD4E8D5),
     onTertiaryContainer = Color(0xFF152A1D),
-    background = Color(0xFFFAF7F0),
+    background = Color(0xFFFFFFFF),
     onBackground = Color(0xFF24241F),
     inverseSurface = Color(0xFF2B2B26),
-    inverseOnSurface = Color(0xFFF4EFE5),
+    inverseOnSurface = Color(0xFFFFFFFF),
     inversePrimary = RubixGold,
-    surface = Color(0xFFFAF7F0),
+    surface = Color(0xFFFFFFFF),
     surfaceDim = Color(0xFFDED9CE),
     surfaceBright = Color(0xFFFFFCF5),
     surfaceVariant = Color(0xFFE8E2D6),
     surfaceContainerLowest = Color(0xFFFFFCF7),
     surfaceContainerLow = Color(0xFFF5F1E8),
-    surfaceContainer = Color(0xFFEFEADF),
-    surfaceContainerHigh = Color(0xFFE9E3D7),
+    surfaceContainer = Color(0xFFF3F3EE),
+    surfaceContainerHigh = Color(0xFFEBEBE6),
     surfaceContainerHighest = Color(0xFFE3DCCE),
-    surfaceTint = Color(0xFF805421),
+    surfaceTint = Color(0xFF985000),
     outline = Color(0xFF81796B),
     outlineVariant = Color(0xFFD0C7B7),
     onSurface = Color(0xFF24241F),
-    onSurfaceVariant = Color(0xFF625D51),
+    onSurfaceVariant = Color(0xFF494943),
 )
 
 @Composable

@@ -1,12 +1,12 @@
-# Verification — Rubix 1.0.3
+# Verification — Rubix 1.0.4
 
-Executed on 16 December 2026 with JDK 17, Android SDK 36 and an Android 15 x86_64 emulator.
+Executed on 17 December 2026 with JDK 17, Android SDK 36 and an Android 15 x86_64 emulator.
 
 ## Checks
 
-- Core JVM tests: 30 passed, including cube geometry, physical validators, solver replay, scan orientation and holding/capture plans.
+- Core JVM tests: 31 passed, including cube geometry, physical validators, shortest near-solved 3×3 guides, solver replay, scan orientation and holding/capture plans.
 - App JVM tests: 43 passed, including classification, stability, duplicate capture suppression, manual editing, confidence restoration, guide progression, virtual turns and timer formatting.
-- Device suite: 19 passed, including native OpenCV fixtures for every supported grid, lighting/perspective variations, explicit alignment without an outer border, native pixels through a verified 3×3 solution, out-of-order capture counter updates, 2×2/4×4 Review → Analyzing → Setup → Guide, and virtual turn/undo for every size.
+- Device suite: 20 passed, including native OpenCV fixtures for every supported grid, lighting/perspective variations, automatic detection of borderless grids from 2×2 to 7×7, explicit grid alignment, native pixels through a verified 3×3 solution, out-of-order capture counter updates, 2×2/4×4 Review → Analyzing → Setup → Guide, and virtual turn/undo for every size.
 - Debug Android lint: no errors. Existing dependency-update, launcher-asset and style warnings remain.
 - Default debug APK: ARM 32-bit and ARM64. Emulator tests use a separate x86_64 build. R8 optimization and unsigned release APK assembly also passed.
 

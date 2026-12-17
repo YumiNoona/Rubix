@@ -25,6 +25,7 @@ fun CubeView(
     highlightMove: VirtualMove? = null,
     focusFace: com.cubeguide.core.Face? = null,
     showInitials: Boolean? = null,
+    pauseHalfTurns: Boolean = true,
     onAnimationProgress: (Float) -> Unit = {},
 ) {
     @Suppress("UNUSED_VARIABLE")
@@ -38,6 +39,7 @@ fun CubeView(
         highlightFace = highlightFace,
         highlightMove = highlightMove,
         focusFace = focusFace,
+        pauseHalfTurns = pauseHalfTurns,
         onAnimationProgress = onAnimationProgress,
     )
 }

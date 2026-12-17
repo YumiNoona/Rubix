@@ -216,6 +216,15 @@ class AppFlowTest {
 
 @RunWith(AndroidJUnit4::class)
 class VisionInstrumentedTest {
+ @Test fun autoDetectFindsSeparatedStickersWithoutFaceOutline() {
+  Assert.assertTrue(OpenCVLoader.initLocal())
+  for(grid in 2..7) {
+   val colors=List(grid*grid) { CubeColor.entries[it%6] }
+   val bitmap=alignedFixture(grid,colors)
+   val detected=try { FaceDetector(grid).detect(bitmap) } finally { bitmap.recycle() }
+   Assert.assertEquals("Grid $grid: " + detected.message,colors,detected.samples.map(ColorClassifier::nominal))
+  }
+ }
  @Test fun alignedGridSamplesWithoutAnOuterBorderAtEverySize() {
   Assert.assertTrue(OpenCVLoader.initLocal())
   for(grid in 2..7) {

@@ -1,6 +1,8 @@
 package com.cubeguide.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
@@ -221,17 +223,10 @@ private fun screenTitle(vm: CubeViewModel) = when (vm.screen) {
 @Composable
 private fun RubixDock(selected: Screen, onSelect: (Screen) -> Unit, modifier: Modifier = Modifier) {
     val feedback = rememberTouchFeedback()
-    Surface(
-        modifier = modifier.padding(horizontal = 20.dp, vertical = 12.dp).fillMaxWidth().height(72.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(horizontal=20.dp, vertical=12.dp), horizontalArrangement=Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             DockItem("Practice", Icons.Rounded.SportsEsports, selected==Screen.PRACTICE, Modifier.weight(1f)) { feedback();onSelect(Screen.PRACTICE) }
             DockItem("Solve", Icons.Rounded.ViewInAr, selected==Screen.HOME, Modifier.weight(1f)) { feedback();onSelect(Screen.HOME) }
             DockItem("Learn", Icons.Rounded.School, selected==Screen.LEARN, Modifier.weight(1f)) { feedback();onSelect(Screen.LEARN) }
-        }
     }
 }
 @Composable
@@ -242,11 +237,16 @@ private fun DockItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val duration = if(LocalAppPreferences.current.reduceMotion) 0 else 200
+    val lift by animateDpAsState(if(selected) (-5).dp else 0.dp, tween(duration), label="Tab lift")
+    val fill by animateColorAsState(if(selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,tween(duration),label="Tab background")
+    val ink by animateColorAsState(if(selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,tween(duration),label="Tab text")
     Surface(
         onClick = onClick,
-        modifier = modifier.height(60.dp).semantics { this.selected = selected; role = Role.Tab },
-        color = Color.Transparent,
-        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.offset(y=lift).height(60.dp).semantics { this.selected = selected; role = Role.Tab },
+        color = fill,
+        shadowElevation = 6.dp,
+        shape = RoundedCornerShape(22.dp),
     ) {
         Column(
             Modifier.fillMaxSize(),
@@ -257,14 +257,14 @@ private fun DockItem(
                 icon,
                 label,
                 Modifier.size(24.dp),
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = ink,
             )
             Spacer(Modifier.height(3.dp))
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ink,
             )
         }
     }

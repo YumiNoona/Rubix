@@ -1,3 +1,10 @@
+# 1.0.4
+
+- Detect borderless grids of separate stickers from 2×2 to 7×7, including edges that differ in color but have similar brightness. Keep manual alignment available for difficult lighting.
+- Return shortest face-turn guides for 3×3 states up to four turns from solved and replay-check every solution.
+- Cache cube geometry and turn permutations, skip hidden faces and synchronize the Home animation with each completed move.
+- Introduce floating tab controls, more distinct light and dark themes and dimensionally accurate puzzle illustrations. Remove Home and scan tip cards.
+
 # 1.0.3
 
 - Replaced duplicated scanners with one camera/gallery lifecycle for 2×2–7×7.

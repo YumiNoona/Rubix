@@ -11,7 +11,13 @@ data class Sample(val l: Double,val a: Double,val b: Double,val hue: Double,val 
   /** HSV hue wraps at 180; a linear median can turn red into green. */
   fun circularMedian(values: List<Double>): Double {
    require(values.isNotEmpty())
-   return values.minBy { candidate -> values.sumOf { value -> val delta=abs(candidate-value); min(delta,180-delta) } }
+   val counts=values.groupingBy { it }.eachCount()
+   return counts.keys.minBy { candidate ->
+    counts.entries.sumOf { (value,count) ->
+     val delta=abs(candidate-value)
+     min(delta,180-delta)*count
+    }
+   }
   }
   fun median(samples: List<Sample>): Sample {
    require(samples.isNotEmpty())

@@ -5,6 +5,16 @@ import org.junit.Test
 import kotlin.random.Random
 
 class CubeTest {
+ @Test fun shortGuidesUseTheMinimumNumberOfTurns() {
+  for(sequence in listOf("R","R U","R U F","R U F L")) {
+   val scramble=Move.parse(sequence)
+   val cube=CubeState.solved().apply(scramble)
+   val solution=Solver.solve(cube)
+   assertEquals(scramble.size,solution.size)
+   assertTrue(cube.apply(solution).solved)
+  }
+ }
+
  @Test fun everyMoveMatchesReference() {
   val scrambled="R U2 F' L D B2 R' D2 F L2"
   val cube=CubeState.solved().apply(Move.parse(scrambled))

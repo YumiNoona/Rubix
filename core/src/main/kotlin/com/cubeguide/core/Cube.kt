@@ -26,6 +26,19 @@ object Geometry {
   StickerGeometry(n+r*(i%3-1)+d*(i/3-1),n,r,d)
  } }
  fun rotate(v: Vec, axis: Vec): Vec = axis*v.dot(axis)+axis.cross(v)*-1
+ internal val quarterTurnSources = Face.entries.map { face ->
+  val source = IntArray(54) { it }
+  val axis = normals[face.ordinal]
+  stickers.forEachIndexed { index, sticker ->
+   if(sticker.position.dot(axis)==1) {
+    val pos = rotate(sticker.position,axis)
+    val normal = rotate(sticker.normal,axis)
+    val target = stickers.indexOfFirst { it.position==pos && it.normal==normal }
+    source[target] = index
+   }
+  }
+  source
+ }
 }
 data class Move(val face: Face, val turns: Int = 1) {
  init { require(turns in 1..3) }
@@ -43,15 +56,9 @@ data class CubeState(val stickers: List<CubeColor>) {
  init { require(stickers.size==54) }
  fun apply(move: Move): CubeState {
   var current=stickers
-  val axis=Geometry.normals[move.face.ordinal]
+  val sources=Geometry.quarterTurnSources[move.face.ordinal]
   repeat(move.turns) {
-   val output=current.toMutableList()
-   Geometry.stickers.forEachIndexed { i,g -> if(g.position.dot(axis)==1) {
-    val pos=Geometry.rotate(g.position,axis); val normal=Geometry.rotate(g.normal,axis)
-    val target=Geometry.stickers.indexOfFirst { it.position==pos && it.normal==normal }
-    check(target>=0); output[target]=current[i]
-   } }
-   current=output
+   current=List(54) { current[sources[it]] }
   }
   return CubeState(current)
  }
@@ -100,9 +107,43 @@ object Validator {
  }
 }
 object Solver {
+ private val turns = Face.entries.flatMap { face -> (1..3).map { Move(face,it) } }
+ // Meet in the middle: only the solved half is cached, independent of the scanned centers.
+ private val endings: Map<CubeState,List<Move>> by lazy {
+  buildMap {
+   val solved = CubeState.solved()
+   put(solved,emptyList())
+   for(first in turns) {
+    val next = solved.apply(first)
+    put(next,listOf(first.inverse()))
+    for(second in turns) if(first.face != second.face) {
+     putIfAbsent(next.apply(second),listOf(second.inverse(),first.inverse()))
+    }
+   }
+  }
+ }
+
+ private fun shortSolution(cube: CubeState): List<Move>? {
+  val canonical = Face.entries.associate { cube.stickers[it.ordinal*9+4] to CubeColor.entries[it.ordinal] }
+  val start = CubeState(cube.stickers.map(canonical::getValue))
+  endings[start]?.let { return it }
+  for(first in turns) endings[start.apply(first)]?.let { return listOf(first)+it }
+  for(first in turns) {
+   val next = start.apply(first)
+   for(second in turns) if(first.face!=second.face) {
+    endings[next.apply(second)]?.let { return listOf(first,second)+it }
+   }
+  }
+  return null
+ }
+
  @Synchronized fun solve(cube: CubeState): List<Move> {
   Validator.validate(cube)?.let { error(it.message) }
   if(cube.solved) return emptyList()
+  shortSolution(cube)?.let { moves ->
+   check(cube.apply(moves).solved)
+   return moves
+  }
   Search.init()
   val search=Search()
   // Spend a little longer improving the first valid result. This keeps the
