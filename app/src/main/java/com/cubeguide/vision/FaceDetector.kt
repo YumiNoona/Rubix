@@ -53,11 +53,12 @@ class FaceDetector(private val gridSize:Int=3) {
      if(area>bestArea) { bestArea=area; best=pts }
     } finally { curve.release(); approx.release() }
    }
+   val lattice=if(aligned) null else stickerLattice(tiles)
    val points=if(aligned) {
     val edge=min(bitmap.width,bitmap.height)*0.7
     val left=(bitmap.width-edge)/2;val top=(bitmap.height-edge)/2
     arrayOf(Point(left,top),Point(left+edge,top),Point(left+edge,top+edge),Point(left,top+edge))
-   } else stickerLattice(tiles) ?: best ?: return Detection(emptyList(),emptyList(),"No face border found. Try Align grid, or move closer in even light.")
+   } else lattice ?: best ?: return Detection(emptyList(),emptyList(),"No face border found. Try Align grid, or move closer in even light.")
    val ordered=arrayOf(points.minBy { it.x+it.y },points.maxBy { it.x-it.y },points.maxBy { it.x+it.y },points.minBy { it.x-it.y })
    if(ordered.toSet().size!=4) return Detection(emptyList(),emptyList(),"Tilt the face toward the camera.")
    val source=MatOfPoint2f(*ordered); val target=MatOfPoint2f(Point(0.0,0.0),Point(299.0,0.0),Point(299.0,299.0),Point(0.0,299.0))
@@ -88,7 +89,7 @@ class FaceDetector(private val gridSize:Int=3) {
     gap+=grayValue(warp,boundary,pos)+grayValue(warp,pos,boundary)
     inside+=grayValue(warp,boundary-cell/4,pos)+grayValue(warp,pos,boundary-cell/4); count+=2
    }
-   if(!aligned && count>0 && inside/count-gap/count<4 && samples.all { it.distance(samples.first())<6 }) return Detection(emptyList(),emptyList(),"Couldn't locate the sticker grid. Try Align grid.")
+   if(!aligned && lattice==null && count>0 && abs(inside/count-gap/count)<4 && samples.all { it.distance(samples.first())<6 }) return Detection(emptyList(),emptyList(),"Couldn't locate the sticker grid. Try Align grid.")
    return Detection(samples,ordered.map { (it.x/bitmap.width).toFloat() to (it.y/bitmap.height).toFloat() },if(aligned) "Match each sticker to the grid, then tap Capture face." else "Face found. Hold steady or tap Capture face.")
   } finally { listOf(rgba,rgb,gray,edges,hierarchy,warp,lab,hsv).forEach { it.release() }; contours.forEach { it.release() }; transform?.release() }
  }

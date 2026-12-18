@@ -48,7 +48,7 @@ For 3×3 states within four face turns of solved, Rubix finds a shortest guide. 
 
 Charcoal and white surfaces, amber accents, and three independent floating tab controls. Both dark and light themes are available. Cube sticker colors remain distinct so they still match a physical puzzle. Settings include display colors, haptics, sound, animation, screen-awake behavior and virtual-cube controls.
 
-[Dark theme](docs/screenshots/home.png) · [Light theme](docs/screenshots/home-light.png) · [Puzzle sizes](docs/screenshots/puzzle-picker.png) · [Scan](docs/screenshots/scan.png) · [Virtual cube](docs/screenshots/virtual-cube.png)
+[Dark theme](docs/screenshots/home.png) · [Light theme](docs/screenshots/home-light.png) · [Puzzle sizes](docs/screenshots/puzzle-picker.png) · [Scan](docs/screenshots/scan.png) · [Review](docs/screenshots/review.png) · [Guide](docs/screenshots/guide.png) · [Solved](docs/screenshots/solved.png) · [Virtual cube](docs/screenshots/virtual-cube.png)
 
 ## Verify
 

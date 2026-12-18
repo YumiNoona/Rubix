@@ -224,6 +224,11 @@ class VisionInstrumentedTest {
    val detected=try { FaceDetector(grid).detect(bitmap) } finally { bitmap.recycle() }
    Assert.assertEquals("Grid $grid: " + detected.message,colors,detected.samples.map(ColorClassifier::nominal))
   }
+  // A solved dark face can have lighter gaps. Its sticker contours are already
+  // independent evidence of the grid, even when the samples share one color.
+  val bitmap=alignedFixture(3,List(9) { CubeColor.GREEN },Color.rgb(22,128,76))
+  val detected=try { FaceDetector().detect(bitmap) } finally { bitmap.recycle() }
+  Assert.assertEquals(detected.message,List(9) { CubeColor.GREEN },detected.samples.map(ColorClassifier::nominal))
  }
  @Test fun alignedGridSamplesWithoutAnOuterBorderAtEverySize() {
   Assert.assertTrue(OpenCVLoader.initLocal())
@@ -258,13 +263,13 @@ class VisionInstrumentedTest {
   Assert.assertTrue(target.apply(Move.parse(ready.moves.joinToString(" "))).solved)
  }
 
- private fun alignedFixture(grid:Int,colors:List<CubeColor>):Bitmap {
+ private fun alignedFixture(grid:Int,colors:List<CubeColor>,stickerColor:Int?=null):Bitmap {
   val bitmap=Bitmap.createBitmap(600,800,Bitmap.Config.ARGB_8888)
   val canvas=Canvas(bitmap);canvas.drawColor(Color.rgb(95,95,95))
   val edge=420f;val cell=edge/grid
   colors.forEachIndexed { index,color ->
    val x=90f+index%grid*cell;val y=190f+index/grid*cell
-   canvas.drawRect(x+cell*.06f,y+cell*.06f,x+cell*.94f,y+cell*.94f,Paint().apply { this.color=color.argb.toInt() })
+   canvas.drawRect(x+cell*.06f,y+cell*.06f,x+cell*.94f,y+cell*.94f,Paint().apply { this.color=stickerColor ?: color.argb.toInt() })
   }
   return bitmap
  }
