@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -38,24 +39,16 @@ internal fun ManualEditor(vm: CubeViewModel) {
     val face=Face.entries[faceIndex]
     val brush=CubeColor.entries[brushIndex]
 
-    Column(Modifier.fillMaxSize()) {
+    AdaptiveScreen(530.dp) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Paint the stickers",style=MaterialTheme.typography.titleLarge)
-                Text("Centers stay fixed",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            FilledTonalIconButton(onClick={feedback();preview=true}) {
-                Icon(Icons.Rounded.ViewInAr,"Preview cube")
-            }
-            Spacer(Modifier.width(6.dp))
-            FilledTonalIconButton(onClick={feedback();vm.undoEdit()},enabled=vm.canUndoEdit) { Icon(Icons.AutoMirrored.Rounded.Undo,"Undo color change") }
+            Text("Centers stay fixed",style=MaterialTheme.typography.bodySmall,modifier=Modifier.weight(1f))
+            IconButton(onClick={feedback();preview=true}) { Icon(Icons.Rounded.ViewInAr,"Preview cube") }
+            IconButton(onClick={feedback();vm.undoEdit()},enabled=vm.canUndoEdit) { Icon(Icons.AutoMirrored.Rounded.Undo,"Undo color change") }
         }
-
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(10.dp))
+        Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 IconButton(onClick={feedback();faceIndex=(faceIndex+5)%6}) { Icon(Icons.Rounded.ChevronLeft,"Previous face") }
-                Surface(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surfaceContainer) {
+                Surface(Modifier.weight(1f),shape=RubixTokens.controlShape,color=MaterialTheme.colorScheme.surface) {
                     Row(Modifier.padding(horizontal=14.dp,vertical=10.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
                         val center=vm.cube.stickers[faceIndex*9+4]
                         Box(Modifier.size(18.dp),contentAlignment=Alignment.Center) { Surface(Modifier.fillMaxSize(),shape=CircleShape,color=Color(preferences.color(center))) {} }
@@ -64,37 +57,25 @@ internal fun ManualEditor(vm: CubeViewModel) {
                 }
                 IconButton(onClick={feedback();faceIndex=(faceIndex+1)%6}) { Icon(Icons.Rounded.ChevronRight,"Next face") }
             }
-            Spacer(Modifier.height(14.dp))
-            LargeFace(vm.cube,face,vm.lowConfidence) { index ->
-                if(index%9!=4) { feedback();vm.edit(index,brush) }
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f),contentAlignment=Alignment.Center) {
+                Box(Modifier.width(minOf(maxWidth,maxHeight))) { LargeFace(vm.cube,face,vm.lowConfidence) { index -> if(index%9!=4) { feedback();vm.edit(index,brush) } } }
             }
-            Spacer(Modifier.height(18.dp))
-            SectionLabel("Sticker color",Modifier.fillMaxWidth())
-            Spacer(Modifier.height(10.dp))
-            CubeColor.entries.chunked(3).forEach { colors ->
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    colors.forEach { color ->
-                        val count=vm.cube.stickers.count { it==color }
-                        Surface(
-                            onClick={brushIndex=color.ordinal;feedback()},
-                            modifier=Modifier.weight(1f).height(54.dp).semantics { selected=brush==color;contentDescription="${color.label} brush, $count stickers" },
-                            shape=RubixTokens.controlShape,
-                            color=if(brush==color) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                            border=BorderStroke(if(brush==color) 2.dp else 1.dp,if(brush==color) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                        ) {
-                            Row(Modifier.fillMaxSize().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
-                                Surface(Modifier.size(22.dp),shape=CircleShape,color=Color(preferences.color(color))) {}
-                                Spacer(Modifier.width(7.dp));Text(color.initial,fontWeight=FontWeight.Bold)
-                                Spacer(Modifier.width(4.dp));Text(count.toString(),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+            Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceEvenly) {
+                CubeColor.entries.forEach { color ->
+                    val count=vm.cube.stickers.count { it==color }
+                    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                        Surface(onClick={brushIndex=color.ordinal;feedback()},shape=CircleShape,color=Color(preferences.color(color)),
+                         border=BorderStroke(if(brush==color) 3.dp else 1.dp,if(brush==color) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                         modifier=Modifier.size(48.dp).semantics { selected=brush==color;contentDescription="${color.label} brush, $count stickers" }) {
+                            Box(contentAlignment=Alignment.Center) { if(brush==color) Icon(Icons.Rounded.Check,null,Modifier.size(22.dp),tint=Color(preferences.ink(color))) }
                         }
+                        Text(count.toString(),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Spacer(Modifier.height(8.dp))
             }
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                Text("Show color initials",modifier=Modifier.weight(1f))
-                Switch(preferences.initials,{preferences.updateInitials(it);feedback()})
+                Text("Color initials",modifier=Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)
+                RubixToggle(preferences.initials) { preferences.updateInitials(it);feedback() }
             }
             Spacer(Modifier.height(12.dp))
         }

@@ -4,7 +4,7 @@ An offline Android cube companion built with Kotlin and Jetpack Compose. Scan a 
 
 ## Run the app
 
-**[Download the Android APK](https://github.com/YumiNoona/Rubix/releases/download/v1.0.4-preview.1/Rubix.apk)** — Android 8+, ARM32/ARM64 phones. This is an optimized, installable preview. Its development signing certificate differs from the previous production release, so it cannot update that installation. Use the original production key to build an update-compatible release.
+**[Download the Android APK](https://github.com/YumiNoona/Rubix/releases/download/v1.0.5-preview.1/Rubix.apk)** — Android 8+, ARM32/ARM64 phones. This is an optimized, installable preview. Its development signing certificate differs from the previous production release, so it cannot update that installation. Use the original production key to build an update-compatible release.
 
 The APK and [SHA-256 checksum](dist/Rubix.apk.sha256) are also available in `dist/`. See [installation notes](dist/INSTALL.md).
 
@@ -46,9 +46,9 @@ For 3×3 states within four face turns of solved, Rubix finds a shortest guide. 
 
 ## Interface
 
-Charcoal and white surfaces, amber accents, and three independent floating tab controls. Both dark and light themes are available. Cube sticker colors remain distinct so they still match a physical puzzle. Settings include display colors, haptics, sound, animation, screen-awake behavior and virtual-cube controls.
+Adaptive, viewport-filling cube and camera layouts, charcoal and white surfaces, amber accents, compact floating controls, and animated selection and theme switches. Both dark and light themes are available. Cube sticker colors remain distinct so they still match a physical puzzle. Settings include display colors, haptics, sound, animation, screen-awake behavior and virtual-cube controls.
 
-[Dark theme](docs/screenshots/home.png) · [Light theme](docs/screenshots/home-light.png) · [Puzzle sizes](docs/screenshots/puzzle-picker.png) · [Scan](docs/screenshots/scan.png) · [Review](docs/screenshots/review.png) · [Guide](docs/screenshots/guide.png) · [Solved](docs/screenshots/solved.png) · [Virtual cube](docs/screenshots/virtual-cube.png)
+[Dark theme](docs/screenshots/home.png) · [Light theme](docs/screenshots/home-light.png) · [Settings](docs/screenshots/settings.png) · [Puzzle sizes](docs/screenshots/puzzle-picker.png) · [Preparation](docs/screenshots/scan-prepare.png) · [Manual editor](docs/screenshots/manual.png) · [Scan](docs/screenshots/scan.png) · [Review](docs/screenshots/review.png) · [Guide](docs/screenshots/guide.png) · [Solved](docs/screenshots/solved.png) · [Virtual cube](docs/screenshots/virtual-cube.png)
 
 ## Verify
 

@@ -233,19 +233,10 @@ internal fun VirtualCubeScreen(vm: CubeViewModel) {
                     ) {
                         Text("Layer", style = MaterialTheme.typography.labelLarge)
                         (0 until (size + 1) / 2).forEach { depth ->
-                            FilterChip(
-                                selected = layerDepth == depth,
-                                onClick = { layerDepth = depth; if (depth > 0) wideTurn = false; feedback() },
-                                enabled = pending == null,
-                                label = { Text(if (depth == 0) "Outer" else "${depth + 1}") },
-                            )
+                            RubixChoice(if(depth==0) "Outer" else "${depth+1}",layerDepth==depth,
+                                { layerDepth=depth;if(depth>0) wideTurn=false;feedback() },enabled=pending==null)
                         }
-                        FilterChip(
-                            selected = wideTurn,
-                            onClick = { wideTurn = !wideTurn; layerDepth = 0; feedback() },
-                            enabled = pending == null,
-                            label = { Text("Wide") },
-                        )
+                        RubixChoice("Wide",wideTurn,{wideTurn=!wideTurn;layerDepth=0;feedback()},enabled=pending==null)
                     }
                 }
 
@@ -394,23 +385,9 @@ private fun VirtualModeCard(icon: ImageVector, title: String, subtitle: String, 
 
 @Composable
 private fun FaceSelector(selected: Face, enabled: Boolean, onSelect: (Face) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val rows = if (maxWidth < 430.dp) Face.entries.chunked(3) else listOf(Face.entries)
-        Column {
-            rows.forEach { faces ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    faces.forEach { face ->
-                        FilterChip(
-                            selected = selected == face,
-                            onClick = { onSelect(face) },
-                            enabled = enabled,
-                            modifier = Modifier.weight(1f),
-                            shape = CircleShape,
-                            label = { Text(face.name, fontWeight = FontWeight.Bold) },
-                        )
-                    }
-                }
-            }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+        Face.entries.forEach { face ->
+            RubixChoice(face.name,selected==face,{onSelect(face)},Modifier.weight(1f),enabled)
         }
     }
 }
@@ -450,16 +427,16 @@ private fun simplifyPlan(moves: List<VirtualMove>): List<VirtualMove> {
 @Composable
 internal fun PuzzleSizeMenu(size: Int, onSelect: (Int) -> Unit,enabled:Boolean=true) {
     var open by remember { mutableStateOf(false) }
-    AssistChip(onClick={if(enabled) open=true},enabled=enabled,modifier=Modifier.height(44.dp),label={Text("${size}×$size",style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold)},leadingIcon={Icon(Icons.Rounded.ViewInAr,null,Modifier.size(21.dp))})
+    FilledTonalButton(onClick={open=true},enabled=enabled,modifier=Modifier.height(40.dp),shape=RubixTokens.controlShape,contentPadding=PaddingValues(horizontal=12.dp)) { Icon(Icons.Rounded.ViewInAr,null,Modifier.size(19.dp));Spacer(Modifier.width(5.dp));Text("${size}×$size",fontWeight=FontWeight.SemiBold) }
     if(open) ModalBottomSheet(onDismissRequest={open=false},shape=RubixTokens.modalShape) {
         Column(Modifier.fillMaxWidth().padding(horizontal=20.dp).navigationBarsPadding()) {
             Text("Cube size",style=MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                (2..4).forEach { value -> FilterChip(selected=size==value,onClick={open=false;onSelect(value)},label={Text("${value}×$value")},modifier=Modifier.weight(1f)) }
+                (2..4).forEach { value -> RubixChoice("${value}×$value",size==value,{open=false;onSelect(value)},Modifier.weight(1f)) }
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                (5..7).forEach { value -> FilterChip(selected=size==value,onClick={open=false;onSelect(value)},label={Text("${value}×$value")},modifier=Modifier.weight(1f)) }
+                (5..7).forEach { value -> RubixChoice("${value}×$value",size==value,{open=false;onSelect(value)},Modifier.weight(1f)) }
             }
             Spacer(Modifier.height(18.dp))
         }

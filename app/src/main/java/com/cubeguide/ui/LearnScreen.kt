@@ -63,12 +63,9 @@ private fun solution(lesson:Lesson)=Move.parse(lesson.scramble).asReversed().joi
    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start=24.dp,end=24.dp,top=8.dp,bottom=16.dp).navigationBarsPadding()) {
     Text(lesson.title,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
     Spacer(Modifier.height(12.dp))
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center) {
-     FilterChip(selected=!showSolved,onClick={showSolved=false},label={Text("Problem")},leadingIcon={Icon(Icons.Rounded.Search,null,Modifier.size(18.dp))})
-     Spacer(Modifier.width(8.dp));FilterChip(selected=showSolved,onClick={showSolved=true},label={Text("Solved")},leadingIcon={Icon(Icons.Rounded.AutoAwesome,null,Modifier.size(18.dp))})
-    }
+    RubixSegmented("Problem","Solved",showSolved,{showSolved=it},Modifier.fillMaxWidth(),Icons.Rounded.Search,Icons.Rounded.AutoAwesome)
     Spacer(Modifier.height(12.dp))
-    Surface(shape=RubixTokens.cardShape,color=MaterialTheme.colorScheme.surfaceContainer,modifier=Modifier.fillMaxWidth()) { CubeView(if(showSolved) CubeState.solved() else example(lesson),Modifier.fillMaxWidth().height(190.dp)) }
+    Surface(shape=RubixTokens.cardShape,color=MaterialTheme.colorScheme.surfaceContainer,modifier=Modifier.fillMaxWidth()) { CubeView(if(showSolved) CubeState.solved() else example(lesson),Modifier.fillMaxWidth().height(300.dp)) }
     Spacer(Modifier.height(12.dp))
     Insight("LOOK FOR",lesson.notice)
     Spacer(Modifier.height(12.dp));Insight("PLAN",lesson.plan)

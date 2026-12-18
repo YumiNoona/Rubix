@@ -64,11 +64,9 @@ internal fun Home(vm: CubeViewModel) {
 
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Spacer(Modifier.height(12.dp))
-        Text("Solve your cube",style=MaterialTheme.typography.headlineLarge)
-        Spacer(Modifier.height(18.dp))
-        Box(Modifier.fillMaxWidth().height(320.dp).background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceContainer,MaterialTheme.colorScheme.background)),RoundedCornerShape(28.dp)),contentAlignment=Alignment.Center) {
+    AdaptiveScreen(485.dp) {
+        Text("Solve your cube",style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(vertical=4.dp))
+        Box(Modifier.fillMaxWidth().weight(1f),contentAlignment=Alignment.Center) {
             CubeView(
                 cube = previewCube,
                 modifier = Modifier.fillMaxSize().semantics { contentDescription = "Cube scrambling and solving itself" },
@@ -78,12 +76,12 @@ internal fun Home(vm: CubeViewModel) {
                 onAnimationProgress = { if (it >= 1f) finished?.complete(Unit) },
             )
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(10.dp))
         RubixPrimaryButton("Scan puzzle", onClick = vm::openScanPicker, icon = Icons.Rounded.PhotoCamera)
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick={feedback();vm.manual()},modifier=Modifier.fillMaxWidth().height(54.dp),shape=RubixTokens.controlShape) {
             Icon(Icons.Rounded.Edit,null,Modifier.size(20.dp));Spacer(Modifier.width(9.dp));Text("Enter colors manually")
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(4.dp))
     }
 }

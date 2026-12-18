@@ -85,13 +85,14 @@ internal fun puzzleFlowTitle(session:MultiPuzzleSession)=when(session.stage) {
 }
 
 @Composable private fun PuzzleScanner(session:MultiPuzzleSession) {
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+ AdaptiveScreen(530.dp) {
   val step=session.plan.steps[session.scanIndex]
-  PageIntro(step.title,subtitle=step.instruction)
-  Spacer(Modifier.height(12.dp))
+  Text(step.title,style=MaterialTheme.typography.titleMedium)
+  Text(step.instruction,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+  Spacer(Modifier.height(6.dp))
   CaptureProgress(session.faceCount,session.captures.size)
-  Spacer(Modifier.height(12.dp))
-  FaceScanner(session.spec.squareSize ?: 3) { value ->
+  Spacer(Modifier.height(6.dp))
+  FaceScanner(session.spec.squareSize ?: 3,Modifier.weight(1f)) { value ->
    if(session.addCapture(value.samples)) null else session.message
   }
  }
@@ -101,17 +102,14 @@ internal fun puzzleFlowTitle(session:MultiPuzzleSession)=when(session.stage) {
 @Composable private fun PuzzleReview(session:MultiPuzzleSession,onExit:()->Unit) {
  var show3D by rememberSaveable { mutableStateOf(false) }
  val issue=session.validation()
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-  Text("Does it match?",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold)
-  Text("Compare every sticker with the puzzle in your hands.",color=MaterialTheme.colorScheme.onSurfaceVariant)
-  Spacer(Modifier.height(18.dp));ReviewModeSelector(show3D) { show3D=it }
-  Spacer(Modifier.height(18.dp))
-  Box(Modifier.fillMaxWidth().heightIn(min=280.dp),contentAlignment=Alignment.Center) { if(show3D) PuzzleModel(session,Modifier.fillMaxWidth().height(330.dp)) else PuzzleNet(session,false) { face,_ -> session.beginEdit(face) } }
-  Spacer(Modifier.height(18.dp));StickerCounts(session.colors,session.faceSize)
-  Spacer(Modifier.height(24.dp))
+ AdaptiveScreen(500.dp) {
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Text(if(show3D) "3D preview" else "Cube net",style=MaterialTheme.typography.titleMedium,modifier=Modifier.weight(1f));ReviewModeSelector(show3D) { show3D=it } }
+  BoxWithConstraints(Modifier.fillMaxWidth().weight(1f),contentAlignment=Alignment.Center) { if(show3D) PuzzleModel(session,Modifier.fillMaxSize()) else Box(Modifier.width(minOf(maxWidth,maxHeight*1.32f))) { PuzzleNet(session,false) { face,_ -> session.beginEdit(face) } } }
+  Spacer(Modifier.height(8.dp));StickerCounts(session.colors,session.faceSize)
+  Spacer(Modifier.height(6.dp))
   Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surfaceContainer,modifier=Modifier.fillMaxWidth(),border=BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant.copy(alpha=.65f))) { Column(Modifier.padding(horizontal=18.dp,vertical=16.dp)) {
    Row(verticalAlignment=Alignment.CenterVertically) { Icon(if(issue==null) Icons.Rounded.Shield else Icons.Rounded.ErrorOutline,null,Modifier.size(21.dp),tint=if(issue==null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error);Spacer(Modifier.width(9.dp));Text(when { issue!=null->"Check the colors";session.supportsAutomaticSolution->"Ready to solve";else->"Capture verified" },fontWeight=FontWeight.SemiBold,color=if(issue==null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error) }
-   Spacer(Modifier.height(8.dp));Text(issue ?: when { !session.supportsAutomaticSolution->"All ${session.spec.totalObservedStickers} stickers are balanced. Automatic guidance will appear when a replay-verified engine is available.";session.lowConfidence.isEmpty()->"All pieces form a legal ${session.spec.shortName}.";else->"Outlined stickers had low scan confidence. Check them closely." },style=MaterialTheme.typography.bodySmall)
+   Spacer(Modifier.height(8.dp));if(issue!=null) Text(issue,style=MaterialTheme.typography.bodySmall) else if(session.lowConfidence.isNotEmpty()) Text("Check highlighted stickers.",style=MaterialTheme.typography.bodySmall)
   } }
   Spacer(Modifier.height(12.dp));Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
    OutlinedButton(onClick={session.beginEdit()},modifier=Modifier.weight(1f).height(54.dp),shape=RoundedCornerShape(17.dp),contentPadding=PaddingValues(horizontal=10.dp)){Icon(Icons.Rounded.Edit,"Edit colors",Modifier.size(20.dp));Spacer(Modifier.width(6.dp));Text("Edit",maxLines=1)}
@@ -127,7 +125,7 @@ internal fun puzzleFlowTitle(session:MultiPuzzleSession)=when(session.stage) {
   Row(verticalAlignment=Alignment.CenterVertically) { IconButton(onClick={session.editFace=(session.editFace+session.faceCount-1)%session.faceCount}){Icon(Icons.Rounded.ChevronLeft,"Previous face")};Text("Face ${session.editFace+1} of ${session.faceCount}",fontWeight=FontWeight.SemiBold,textAlign=TextAlign.Center,modifier=Modifier.weight(1f));IconButton(onClick={session.editFace=(session.editFace+1)%session.faceCount}){Icon(Icons.Rounded.ChevronRight,"Next face")} }
   Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),contentAlignment=Alignment.Center) { PuzzleFocusedFace(session,preferences.initials) { index -> feedback();session.setColor(index,brush) } }
   Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)) { session.availableColors.chunked(if(session.availableColors.size>4) 3 else 4).forEach { row -> Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) { row.forEach { color -> Column(horizontalAlignment=Alignment.CenterHorizontally) { Surface(onClick={feedback();brush=color},shape=CircleShape,color=Color(preferences.color(color)),border=BorderStroke(if(brush==color) 3.dp else 1.dp,if(brush==color) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),modifier=Modifier.size(48.dp).semantics { contentDescription=color.label }) { Box(contentAlignment=Alignment.Center) { if(preferences.initials) Text(color.initial,color=Color(preferences.ink(color)),fontWeight=FontWeight.Bold) } };Text(session.colors.count { it==color }.toString(),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } } } } }
-  Row(verticalAlignment=Alignment.CenterVertically) { Text("Show color initials",modifier=Modifier.weight(1f));Switch(preferences.initials,{preferences.updateInitials(it)}) }
+  Row(verticalAlignment=Alignment.CenterVertically) { Text("Show color initials",modifier=Modifier.weight(1f));RubixToggle(preferences.initials) { preferences.updateInitials(it) } }
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center) { FilledTonalIconButton(onClick=session::undoEdit,enabled=session.canUndo){Icon(Icons.AutoMirrored.Rounded.Undo,"Undo color change")};Spacer(Modifier.width(14.dp));FilledTonalIconButton(onClick=session::redoEdit,enabled=session.canRedo){Icon(Icons.AutoMirrored.Rounded.Redo,"Redo color change")} }
   Text(session.validation() ?: "Colors are valid.",style=MaterialTheme.typography.bodySmall,color=if(session.validation()==null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
   Spacer(Modifier.height(10.dp));Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) { OutlinedButton(onClick=session::cancelEdit,modifier=Modifier.weight(1f).height(52.dp)){Text("Cancel")};Button(onClick=session::finishEdit,modifier=Modifier.weight(1f).height(52.dp)){Text("Done")} };Spacer(Modifier.height(12.dp))

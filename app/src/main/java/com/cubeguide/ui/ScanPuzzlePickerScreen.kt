@@ -22,23 +22,24 @@ import kotlin.math.max
 
 @Composable internal fun ScanPuzzlePickerScreen(onScan:(PuzzleId)->Unit) {
  val preferences=LocalAppPreferences.current
- Column(Modifier.fillMaxSize()) {
-  PageIntro("What's in your hands?",subtitle="Solve 2×2–4×4. Scan and review 5×5–7×7.")
-  Spacer(Modifier.height(16.dp))
+ BoxWithConstraints(Modifier.fillMaxSize()) {
+  val cardHeight=((maxHeight-50.dp)/3).coerceIn(142.dp,240.dp)
+  Column(Modifier.fillMaxSize()) {
   LazyVerticalGrid(columns=GridCells.Adaptive(140.dp),modifier=Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=8.dp,bottom=18.dp)) {
    items(PuzzleRegistry.all,key={it.id}) { puzzle ->
     val active=puzzle.id==preferences.puzzleId
     Surface(onClick={preferences.updatePuzzle(puzzle.id);onScan(puzzle.id)},shape=RubixTokens.cardShape,
      color=if(active) MaterialTheme.colorScheme.primaryContainer.copy(alpha=.72f) else MaterialTheme.colorScheme.surfaceContainer,
      border=BorderStroke(1.dp,if(active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-     modifier=Modifier.height(148.dp)) {
+     modifier=Modifier.height(cardHeight)) {
      Column(Modifier.fillMaxSize().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-      PuzzleGlyph(puzzle,Modifier.size(72.dp));Spacer(Modifier.height(8.dp))
+      PuzzleGlyph(puzzle,Modifier.fillMaxWidth().weight(1f));Spacer(Modifier.height(6.dp))
       Text(puzzle.shortName,style=MaterialTheme.typography.titleMedium,textAlign=TextAlign.Center,maxLines=1)
-      Text(if((puzzle.squareSize ?: 3)<=4) "Scan & solve" else "Scan & review",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+      if((puzzle.squareSize ?: 3)>4) Text("Scan & review",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
      }
     }
    }
+  }
   }
  }
 }
@@ -64,7 +65,8 @@ import kotlin.math.max
  val n=puzzle.squareSize ?: 3
  Canvas(modifier) {
   val scale=size.minDimension
-  fun point(x:Float,y:Float)=Offset(x*scale,y*scale)
+  val origin=Offset((size.width-scale)/2,(size.height-scale)/2)
+  fun point(x:Float,y:Float)=origin+Offset(x*scale,y*scale)
   fun face(origin:Offset,across:Offset,down:Offset,color:Color) {
    for(row in 0 until n) for(col in 0 until n) {
     val start=origin+across*(col.toFloat()/n)+down*(row.toFloat()/n)

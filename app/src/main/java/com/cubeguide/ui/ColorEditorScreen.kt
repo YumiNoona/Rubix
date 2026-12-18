@@ -32,9 +32,9 @@ internal fun ColorEditorScreen(vm: CubeViewModel) {
     var brushIndex by rememberSaveable { mutableIntStateOf(vm.cube.stickers[vm.editorFace * 9 + 4].ordinal) }
     val brush = CubeColor.entries[brushIndex]
 
-    Column(Modifier.fillMaxSize()) {
+    AdaptiveScreen(510.dp) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -52,16 +52,10 @@ internal fun ColorEditorScreen(vm: CubeViewModel) {
                     Icon(Icons.Rounded.ChevronRight, "Next face")
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            LargeFace(vm.cube, face, vm.lowConfidence) { index ->
-                if (index % 9 != 4) {
-                    feedback()
-                    vm.edit(index, brush)
-                }
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f),contentAlignment=Alignment.Center) {
+                Box(Modifier.width(minOf(maxWidth,maxHeight))) { LargeFace(vm.cube,face,vm.lowConfidence) { index -> if(index%9!=4) { feedback();vm.edit(index,brush) } } }
             }
-            Spacer(Modifier.height(22.dp))
-            Text("Sticker color", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 CubeColor.entries.forEach { color ->
                     Surface(
@@ -80,10 +74,10 @@ internal fun ColorEditorScreen(vm: CubeViewModel) {
                     }
                 }
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Show color initials", modifier = Modifier.weight(1f))
-                Switch(checked = preferences.initials, onCheckedChange = { feedback(); preferences.updateInitials(it) })
+                RubixToggle(preferences.initials) { feedback(); preferences.updateInitials(it) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 FilledTonalIconButton(onClick = { feedback(); vm.undoEdit() }, enabled = vm.canUndoEdit) {

@@ -39,52 +39,53 @@ import com.cubeguide.rendering.CubeView
  val orientationCanBeChecked=!vm.manualEntry && CubeColor.entries.all { color -> vm.cube.stickers.count { it==color }==9 } && Face.entries.map { vm.cube.stickers[it.ordinal*9+4] }.toSet().size==6
  val highlighted=vm.lowConfidence+(issue?.suspectStickers ?: emptyList())
  val uncertainCount=vm.lowConfidence.size
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-   Text(if(correcting) "Match this state to the cube in your hands." else "Check all six sides before solving.",color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2)
-   Spacer(Modifier.height(18.dp))
+ AdaptiveScreen(if(correcting) 680.dp else 490.dp) {
    if(!editing) {
-    ReviewModeSelector(show3D) { show3D=it }
-    Spacer(Modifier.height(18.dp))
-    if(show3D) CubeView(vm.cube,modifier=Modifier.fillMaxWidth().height(320.dp).semantics { contentDescription="3D preview of your scanned cube. Drag to inspect all sides." })
-    else CubeNet(vm.cube,highlighted,selectSticker)
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+     Text(if(show3D) "3D preview" else "Cube net",style=MaterialTheme.typography.titleMedium,modifier=Modifier.weight(1f))
+     ReviewModeSelector(show3D) { show3D=it }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f),contentAlignment=Alignment.Center) {
+     if(show3D) CubeView(vm.cube,modifier=Modifier.fillMaxSize().semantics { contentDescription="3D preview of your scanned cube. Drag to inspect all sides." })
+     else Box(Modifier.width(minOf(maxWidth,maxHeight*1.32f))) { CubeNet(vm.cube,highlighted,selectSticker) }
+    }
    } else {
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
      Text("Edit one face",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
      Spacer(Modifier.width(1.dp))
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-     Face.entries.forEach { f -> FilterChip(selected=face==f,onClick={faceOrdinal=f.ordinal},enabled=!vm.busy,label={Text("${f.name} / ${vm.cube.stickers[f.ordinal*9+4].label}")},leadingIcon={}) }
+     Face.entries.forEach { f -> RubixChoice("${f.name} / ${vm.cube.stickers[f.ordinal*9+4].label}",face==f,{faceOrdinal=f.ordinal},enabled=!vm.busy) }
     }
     Spacer(Modifier.height(8.dp))
-    LargeFace(vm.cube,face,highlighted,select=selectSticker)
-    Text("Tap a sticker to choose its color. Centers stay fixed.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(vertical=8.dp))
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Text("Show color initials",modifier=Modifier.weight(1f));Switch(preferences.initials,{preferences.updateInitials(it)}) }
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f),contentAlignment=Alignment.Center) { Box(Modifier.width(minOf(maxWidth,maxHeight))) { LargeFace(vm.cube,face,highlighted,select=selectSticker) } }
+
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Text("Show color initials",modifier=Modifier.weight(1f));RubixToggle(preferences.initials) { preferences.updateInitials(it) } }
     TextButton(onClick=vm::undoEdit,enabled=vm.canUndoEdit && !vm.busy) { Text("Undo") }
     if(!correcting) Row {
      TextButton(onClick={vm.rotateFace(face)},enabled=!vm.busy,modifier=Modifier.weight(1f)) { Text("Rotate scan") }
      TextButton(onClick={vm.scan(face)},enabled=!vm.busy,modifier=Modifier.weight(1f)) { Text("Rescan face") }
     }
    }
-   Spacer(Modifier.height(18.dp))
+   Spacer(Modifier.height(8.dp))
    StickerCounts(vm.cube.stickers,9)
-   Spacer(Modifier.height(24.dp))
-  Surface(color=MaterialTheme.colorScheme.surfaceContainer,shape=RubixTokens.cardShape,modifier=Modifier.fillMaxWidth(),border=BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant.copy(alpha=.65f))) {
-   Column(Modifier.padding(horizontal=18.dp,vertical=16.dp)) {
-    Row(verticalAlignment=Alignment.CenterVertically) {
-     Icon(if(issue==null) Icons.Rounded.Shield else Icons.Rounded.ErrorOutline,null,Modifier.size(21.dp),tint=if(issue==null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error)
-     Spacer(Modifier.width(9.dp));Text(if(vm.busy) "Preparing guide" else if(issue!=null) "Check this scan" else if(uncertainCount>0) "$uncertainCount to review" else "Ready to solve",fontWeight=FontWeight.SemiBold,color=if(issue==null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
-    }
-    Spacer(Modifier.height(8.dp))
-    Text(if(vm.busy) vm.message else if(issue!=null && orientationCanBeChecked) "The colors are balanced. Continue to check and correct the captured face orientation." else issue?.message ?: if(uncertainCount>0) "Glare made the outlined colors less certain. Check them, or solve if the cube preview matches." else if(correcting) "Colors are valid. Recalculate from your current cube." else "All six faces checked. Choose your starting position next.",style=MaterialTheme.typography.bodySmall)
-    if(vm.busy) { Spacer(Modifier.height(8.dp)); LinearProgressIndicator(modifier=Modifier.fillMaxWidth()) }
+   Spacer(Modifier.height(8.dp))
+  Row(Modifier.fillMaxWidth().padding(vertical=6.dp),verticalAlignment=Alignment.CenterVertically) {
+   Icon(if(issue==null) Icons.Rounded.Shield else Icons.Rounded.ErrorOutline,null,Modifier.size(18.dp),tint=if(issue==null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error)
+   Spacer(Modifier.width(8.dp))
+   Column(Modifier.weight(1f)) {
+    Text(if(vm.busy) "Preparing guide" else if(issue!=null) "Check this scan" else if(uncertainCount>0) "$uncertainCount to review" else "Ready to solve",fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.labelLarge,color=if(issue==null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
+    if(issue!=null) Text(if(orientationCanBeChecked) "Continue to check face orientation." else issue.message,style=MaterialTheme.typography.bodySmall)
+    else if(uncertainCount>0) Text("Check highlighted stickers.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
    }
   }
-  Spacer(Modifier.height(10.dp))
+  if(vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+  Spacer(Modifier.height(6.dp))
   if(correcting) {
    Primary(if(vm.busy) "Preparing your guide..." else "Update solution",!vm.busy) { selected=null;vm.solve() }
    TextButton(onClick=vm::cancelCorrection,enabled=!vm.busy,modifier=Modifier.fillMaxWidth()) { Text("Cancel changes") }
   } else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-   OutlinedButton(onClick={vm.beginEdit(Face.entries[faceOrdinal])},enabled=!vm.busy,modifier=Modifier.weight(1f).height(54.dp),shape=RubixTokens.controlShape) { Icon(Icons.Rounded.Edit,null,Modifier.size(19.dp));Spacer(Modifier.width(7.dp));Text("Edit",maxLines=1) }
+   FilledTonalButton(onClick={vm.beginEdit(Face.entries[faceOrdinal])},enabled=!vm.busy,modifier=Modifier.weight(1f).height(54.dp),shape=RubixTokens.controlShape) { Icon(Icons.Rounded.Edit,null,Modifier.size(19.dp));Spacer(Modifier.width(7.dp));Text("Edit",maxLines=1) }
    Button(onClick={selected=null;vm.solve()},enabled=!vm.busy&&(issue==null||orientationCanBeChecked),modifier=Modifier.weight(1f).height(54.dp),shape=RubixTokens.controlShape) { Icon(Icons.AutoMirrored.Rounded.ArrowForward,null,Modifier.size(19.dp));Spacer(Modifier.width(7.dp));Text(if(vm.busy) "Checking…" else "Continue",maxLines=1) }
   }
   Spacer(Modifier.height(12.dp))
@@ -106,10 +107,7 @@ import com.cubeguide.rendering.CubeView
 }
 
 @Composable internal fun ReviewModeSelector(show3D:Boolean,onSelect:(Boolean)->Unit) {
- SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-  SegmentedButton(selected=!show3D,onClick={onSelect(false)},shape=SegmentedButtonDefaults.itemShape(0,2),icon={},modifier=Modifier.semantics { contentDescription="Cube net view" },label={Icon(Icons.Rounded.GridView,null,Modifier.size(22.dp))})
-  SegmentedButton(selected=show3D,onClick={onSelect(true)},shape=SegmentedButtonDefaults.itemShape(1,2),icon={},modifier=Modifier.semantics { contentDescription="3D cube view" },label={Icon(Icons.Rounded.ViewInAr,null,Modifier.size(22.dp))})
- }
+ RubixSegmented("Cube net view","3D cube view",show3D,onSelect,Modifier.width(112.dp),Icons.Rounded.GridView,Icons.Rounded.ViewInAr,iconOnly=true)
 }
 
 @Composable internal fun StickerCounts(stickers:List<CubeColor>,expected:Int) {
@@ -117,11 +115,10 @@ import com.cubeguide.rendering.CubeView
  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
   CubeColor.entries.forEach { color ->
    val count=stickers.count { it==color }
-   Surface(shape=RoundedCornerShape(12.dp),color=MaterialTheme.colorScheme.surfaceContainer,modifier=Modifier.weight(1f)) {
-    Column(Modifier.padding(vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-     Surface(Modifier.size(13.dp),shape=CircleShape,color=Color(preferences.color(color))) {}
-     Spacer(Modifier.height(4.dp));Text(count.toString(),style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.SemiBold,color=if(count==expected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
-    }
+   Row(Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceContainer,CircleShape).padding(vertical=8.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+    Box(Modifier.size(12.dp).background(Color(preferences.color(color)),CircleShape))
+    Spacer(Modifier.width(4.dp))
+    Text(count.toString(),style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.SemiBold,color=if(count==expected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
    }
   }
  }

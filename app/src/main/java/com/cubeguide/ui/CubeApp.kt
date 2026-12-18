@@ -70,8 +70,8 @@ fun CubeApp(vm: CubeViewModel = viewModel()) {
                         },
                         label = "screen",
                     ) { screen ->
-                        val topPadding = if (screen==Screen.GUIDE || (screen==Screen.PUZZLE_SOLVE && vm.puzzleSession().stage==MultiPuzzleStage.GUIDE)) 0.dp else 64.dp
-                        val bottomPadding = if (screen in rootScreens) 102.dp else 8.dp
+                        val topPadding = if (screen==Screen.GUIDE || (screen==Screen.PUZZLE_SOLVE && vm.puzzleSession().stage==MultiPuzzleStage.GUIDE)) 0.dp else 56.dp
+                        val bottomPadding = if (screen in rootScreens) 90.dp else 8.dp
                         Box(
                             Modifier.fillMaxSize().padding(
                                 start = RubixTokens.screenPadding,
@@ -167,7 +167,7 @@ private fun RubixTopBar(
 ) {
     val feedback = rememberTouchFeedback()
     Row(
-        modifier.fillMaxWidth().height(64.dp).background(MaterialTheme.colorScheme.background.copy(alpha = .96f))
+        modifier.fillMaxWidth().height(56.dp).background(MaterialTheme.colorScheme.background.copy(alpha = .96f))
             .padding(start = 2.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -243,10 +243,10 @@ private fun DockItem(
     val ink by animateColorAsState(if(selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,tween(duration),label="Tab text")
     Surface(
         onClick = onClick,
-        modifier = modifier.offset(y=lift).height(60.dp).semantics { this.selected = selected; role = Role.Tab },
+        modifier = modifier.offset(y=lift).height(54.dp).semantics { this.selected = selected; role = Role.Tab },
         color = fill,
         shadowElevation = 6.dp,
-        shape = RoundedCornerShape(22.dp),
+        shape = androidx.compose.foundation.shape.CircleShape,
     ) {
         Column(
             Modifier.fillMaxSize(),

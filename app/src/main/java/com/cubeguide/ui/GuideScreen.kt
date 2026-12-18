@@ -49,9 +49,7 @@ import com.cubeguide.rendering.CubeView
    if(autoPlay && !vm.busy && animationProgress>=0.99f) { feedback();vm.next() }
   } else autoAdvance.snapTo(0f)
  }
- BoxWithConstraints(Modifier.fillMaxSize()) {
-  val cubeHeight=(maxHeight*0.44f).coerceIn(160.dp,280.dp)
-  Column(Modifier.fillMaxSize()) {
+ AdaptiveScreen(470.dp) {
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
     IconButton(onClick={feedback();autoPlay=false;onBack()},modifier=Modifier.offset(x=(-14).dp).size(48.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack,"Back",Modifier.size(26.dp)) }
     Text("${vm.step+1} of ${vm.moves.size}",style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f),textAlign=TextAlign.Center)
@@ -62,40 +60,31 @@ import com.cubeguide.rendering.CubeView
    }
    LinearProgressIndicator(progress={((vm.step+animationProgress)/vm.moves.size).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=MaterialTheme.colorScheme.primary,trackColor=MaterialTheme.colorScheme.surfaceContainerHighest)
    if(autoPlay && animationProgress>=0.99f) LinearProgressIndicator(progress={autoAdvance.value},modifier=Modifier.fillMaxWidth().padding(top=4.dp),color=MaterialTheme.colorScheme.secondary,trackColor=MaterialTheme.colorScheme.surface)
-   Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally) {
-    CubeView(vm.cube,Modifier.fillMaxWidth().height(cubeHeight).semantics { contentDescription=move.instruction+". Drag to inspect the cube." },move,replay,viewReset,onAnimationProgress={animationProgress=it})
-    Text("${vm.cube.stickers[move.face.ordinal*9+4].label.uppercase()} / ${move.face.label.uppercase()} FACE",style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary,textAlign=TextAlign.Center)
-    Spacer(Modifier.height(12.dp))
-    Text(move.instruction,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.SemiBold,textAlign=TextAlign.Center)
-    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center,modifier=Modifier.fillMaxWidth().padding(vertical=10.dp)) {
+   CubeView(vm.cube,Modifier.fillMaxWidth().weight(1f).semantics { contentDescription=move.instruction+". Drag to inspect the cube." },move,replay,viewReset,onAnimationProgress={animationProgress=it})
+   Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+    Box(Modifier.size(50.dp).background(MaterialTheme.colorScheme.surfaceContainer,androidx.compose.foundation.shape.CircleShape),contentAlignment=Alignment.Center) {
      TurnArrow(move.turns==3,Modifier.size(36.dp))
-     Spacer(Modifier.width(10.dp)); Text(move.notation,style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if(move.turns==2) {
-     Text("2 quarter-turns / 180 degrees",style=MaterialTheme.typography.labelLarge)
-     Row(horizontalArrangement=Arrangement.spacedBy(10.dp),modifier=Modifier.padding(vertical=12.dp)) {
-      (1..2).forEach { quarter ->
-       val reached=animationProgress>=if(quarter==1) 0.5f else 0.99f
-       Surface(shape=RoundedCornerShape(12.dp),color=if(reached) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
-        Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { TurnArrow(false,Modifier.size(24.dp));Spacer(Modifier.width(8.dp));Text("Turn $quarter of 2",style=MaterialTheme.typography.labelMedium) }
-       }
-      }
+    Spacer(Modifier.width(12.dp))
+    Column(Modifier.weight(1f)) {
+     Text(move.instruction,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.SemiBold)
+     Row(verticalAlignment=Alignment.CenterVertically) {
+      Box(Modifier.size(12.dp).background(androidx.compose.ui.graphics.Color(preferences.color(vm.cube.stickers[move.face.ordinal*9+4])),androidx.compose.foundation.shape.CircleShape))
+      Spacer(Modifier.width(6.dp))
+      Text("${vm.cube.stickers[move.face.ordinal*9+4].label} · ${move.notation}",style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+      if(move.turns==2) Text(" · ${if(animationProgress>=.99f) 2 else if(animationProgress>=.5f) 1 else 0}/2",style=MaterialTheme.typography.labelLarge)
      }
-    } else Text(if(move.turns==3) "One counter-clockwise quarter-turn" else "One clockwise quarter-turn",style=MaterialTheme.typography.bodySmall)
-    if(vm.isReplay) Text("Replay only - no physical turns needed.",style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center)
-    if(vm.busy) { CircularProgressIndicator(Modifier.size(24.dp)); Text("Updating the solution...",style=MaterialTheme.typography.bodySmall) }
-    if(vm.solveError!=null) Text(vm.solveError!!,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)
-   }
-   Column(Modifier.fillMaxWidth().padding(vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-    Text("${vm.initial.stickers[22].label} facing you / ${vm.initial.stickers[4].label} on top",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=TextAlign.Center)
-    Spacer(Modifier.height(10.dp))
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-     OutlinedButton(onClick={feedback();val wasAuto=autoPlay;autoPlay=false;if(vm.isReplay || wasAuto) vm.back() else previous=true},enabled=vm.step>0 && !vm.busy,modifier=Modifier.weight(1f).heightIn(min=54.dp),shape=RoundedCornerShape(17.dp)) { Text("Previous",maxLines=1) }
-     Button(onClick={feedback();autoPlay=false;vm.next()},enabled=!vm.busy && animationProgress>=0.99f,modifier=Modifier.weight(1f).heightIn(min=54.dp),shape=RoundedCornerShape(17.dp)) { Text("Next",maxLines=1) }
     }
    }
-  }
+   if(vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+   vm.solveError?.let { Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error) }
+   Text("${vm.initial.stickers[22].label} front · ${vm.initial.stickers[4].label} top" + if(vm.isReplay) " · Replay" else "",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.align(Alignment.CenterHorizontally).padding(vertical=6.dp))
+   Row(Modifier.fillMaxWidth().padding(bottom=8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+    FilledTonalButton(onClick={feedback();val wasAuto=autoPlay;autoPlay=false;if(vm.isReplay || wasAuto) vm.back() else previous=true},enabled=vm.step>0 && !vm.busy,modifier=Modifier.weight(1f).heightIn(min=54.dp),shape=RubixTokens.controlShape) { Text("Previous",maxLines=1) }
+    Button(onClick={feedback();autoPlay=false;vm.next()},enabled=!vm.busy && animationProgress>=0.99f,modifier=Modifier.weight(1f).heightIn(min=54.dp),shape=RubixTokens.controlShape) { Text("Next",maxLines=1) }
+   }
  }
+
  if(menu) ModalBottomSheet(onDismissRequest={menu=false},shape=RubixTokens.modalShape) {
   Column(Modifier.fillMaxWidth().padding(horizontal=20.dp).navigationBarsPadding()) {
    Text("Guide tools",style=MaterialTheme.typography.headlineSmall)

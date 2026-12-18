@@ -20,20 +20,18 @@ import com.cubeguide.rendering.CubeView
 
 @Composable internal fun Done(vm: CubeViewModel) {
  CompletionFeedback(vm.moves)
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally) {
-  Spacer(Modifier.height(20.dp))
-  Surface(Modifier.size(72.dp),shape=androidx.compose.foundation.shape.CircleShape,color=MaterialTheme.colorScheme.tertiaryContainer) { Box(contentAlignment=Alignment.Center) { Icon(Icons.Rounded.Celebration,"Solved",Modifier.size(36.dp),tint=MaterialTheme.colorScheme.onTertiaryContainer) } }
-  Spacer(Modifier.height(14.dp))
-  Text(if(vm.moves.isEmpty()) "Already solved" else "Cube solved",style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.SemiBold)
-  Text(if(vm.isReplay) "Solution replay complete." else "Every face is back in order.",color=MaterialTheme.colorScheme.onSurfaceVariant)
-  Spacer(Modifier.height(12.dp));CubeView(vm.cube,modifier=Modifier.fillMaxWidth().height(300.dp));Spacer(Modifier.height(16.dp))
-  Surface(shape=RubixTokens.cardShape,color=MaterialTheme.colorScheme.surfaceContainer,border=BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant.copy(alpha=.65f))) {
-   Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=16.dp),horizontalArrangement=Arrangement.SpaceBetween) {
-    Column { Text("MOVES",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant);Text(vm.moves.size.toString(),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold) }
-    Column(horizontalAlignment=Alignment.End) { Text("STATUS",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant);Text("Verified",style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold) }
-   }
+ AdaptiveScreen(455.dp) {
+  Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+   Icon(Icons.Rounded.Celebration,"Solved",Modifier.size(24.dp),tint=MaterialTheme.colorScheme.tertiary)
+   Spacer(Modifier.width(8.dp))
+   Text(if(vm.moves.isEmpty()) "Already solved" else "Cube solved",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.SemiBold)
   }
-  Spacer(Modifier.height(22.dp)); RubixPrimaryButton("Solve another",vm::openScanPicker,icon=Icons.Rounded.Refresh)
-  if(vm.moves.isNotEmpty()) OutlinedButton(onClick=vm::viewSolution) { Text("Replay moves") }
+  CubeView(vm.cube,modifier=Modifier.fillMaxWidth().weight(1f))
+  Row(Modifier.fillMaxWidth().padding(vertical=10.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+   Text("${vm.moves.size} " + if(vm.moves.size==1) "move" else "moves",style=MaterialTheme.typography.titleMedium)
+   Text("Verified",style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.tertiary,fontWeight=FontWeight.SemiBold)
+  }
+  RubixPrimaryButton("Solve another",vm::openScanPicker,icon=Icons.Rounded.Refresh)
+  if(vm.moves.isNotEmpty()) TextButton(onClick=vm::viewSolution,modifier=Modifier.fillMaxWidth()) { Text("Replay moves") }
  }
 }

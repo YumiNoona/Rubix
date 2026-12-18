@@ -119,19 +119,11 @@ internal fun VirtualCubeView(
                 }
             },
     ) {
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color(0x2939E4BB), Color.Transparent),
-                center = Offset(size.width * .5f, size.height * .46f),
-                radius = size.minDimension * .46f,
-            ),
-            radius = size.minDimension * .46f,
-            center = Offset(size.width * .5f, size.height * .46f),
-        )
+        val radius = size.minDimension
         drawOval(
-            Color(0x5C000000),
-            topLeft = Offset(size.width * .24f, size.height * .79f),
-            size = androidx.compose.ui.geometry.Size(size.width * .52f, size.height * .07f),
+            Color(0x26000000),
+            topLeft = Offset(size.width * .5f - radius * .29f, size.height * .5f + radius * .32f),
+            size = androidx.compose.ui.geometry.Size(radius * .58f, radius * .065f),
         )
 
         val edge = cube.size - 1f
@@ -192,12 +184,12 @@ internal fun VirtualCubeView(
             return point.x * factor to -point.y * factor
         }
 
-        val fitScale = size.minDimension * .285f / cube.size
+        val fitScale = size.minDimension * .305f / cube.size
         fun project(point: VP): Offset {
             val raw = perspective(point)
             return Offset(
                 size.width * .5f + raw.first * fitScale,
-                size.height * .48f + raw.second * fitScale,
+                size.height * .5f + raw.second * fitScale,
             )
         }
 

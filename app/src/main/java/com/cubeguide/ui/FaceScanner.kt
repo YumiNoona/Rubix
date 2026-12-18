@@ -33,7 +33,7 @@ import com.cubeguide.vision.*
 import kotlinx.coroutines.*
 
 /** One camera/gallery lifecycle and capture gate for all regular cube sizes. */
-@Composable internal fun FaceScanner(gridSize: Int, onCapture: (Detection) -> String?) {
+@Composable internal fun FaceScanner(gridSize: Int, modifier: Modifier = Modifier, onCapture: (Detection) -> String?) {
  val context=LocalContext.current
  val lifecycle=LocalLifecycleOwner.current
  val scope=rememberCoroutineScope()
@@ -93,14 +93,10 @@ import kotlinx.coroutines.*
   catch(error:Exception) { message=error.message ?: "Couldn't analyze this photo." }
   finally { loading=false }
  }
- Column {
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-   FilterChip(selected=!aligned,onClick={aligned=false;detected=null;progress=0f},label={Text("Auto detect")},enabled=!loading)
-   FilterChip(selected=aligned,onClick={aligned=true;detected=null;progress=0f},label={Text("Align grid")},enabled=!loading)
-  }
-  Text(if(aligned) "Fit the face exactly inside the grid. Tap to capture." else if(importing) "Check the detected face, or try Align grid for a centered photo." else "Hold one face steady. Capture is automatic when ready.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-  Spacer(Modifier.height(12.dp))
-  Box(Modifier.fillMaxWidth().height(310.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black),contentAlignment=Alignment.Center) {
+ Column(modifier.fillMaxWidth()) {
+  RubixSegmented("Auto detect","Align grid",aligned, { aligned=it;detected=null;progress=0f }, Modifier.fillMaxWidth(),Icons.Rounded.AutoAwesome,Icons.Rounded.GridOn,enabled=!loading)
+  Spacer(Modifier.height(6.dp))
+  Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.Black),contentAlignment=Alignment.Center) {
    when {
     importing -> {
      photo?.let { Image(it.asImageBitmap(),"Selected cube face",Modifier.fillMaxSize(),contentScale=androidx.compose.ui.layout.ContentScale.Fit) }
@@ -140,17 +136,24 @@ import kotlinx.coroutines.*
     }
    }
   }
-  Spacer(Modifier.height(12.dp))
-  if(!aligned&&!importing) LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
-  Text(message.ifBlank { "Use even light and keep all stickers visible." },Modifier.padding(vertical=12.dp),style=MaterialTheme.typography.bodyMedium)
-  RubixPrimaryButton(if(importing) "Add this face" else "Capture face",onClick={detected?.let(::capture)},icon=Icons.Rounded.PhotoCamera,enabled=!loading&&detected?.samples?.size==gridSize*gridSize)
-  Spacer(Modifier.height(8.dp))
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-   if(importing) OutlinedButton(onClick={photo=null;detected=null;importing=false;message=""},enabled=!loading,modifier=Modifier.weight(1f)) { Text("Back to camera") }
-   else OutlinedButton(onClick={torch=!torch},enabled=permission&&flash,modifier=Modifier.weight(1f)) { Icon(if(torch) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,null);Spacer(Modifier.width(6.dp));Text("Flash") }
-   OutlinedButton(onClick={torch=false;photo=null;detected=null;progress=0f;message="";importing=true;picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))},enabled=!loading,modifier=Modifier.weight(1f)) { Icon(Icons.Rounded.PhotoLibrary,null);Spacer(Modifier.width(6.dp));Text("Gallery") }
+  if(!aligned&&!importing) LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth().height(3.dp))
+  Text(message.ifBlank { if(aligned) "Fit the face inside the grid." else "Hold one face steady." },Modifier.padding(vertical=6.dp),style=MaterialTheme.typography.bodySmall,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+   if(importing) FilledTonalIconButton(onClick={photo=null;detected=null;importing=false;message=""},enabled=!loading,modifier=Modifier.size(52.dp)) { Icon(Icons.Rounded.PhotoCamera,"Back to camera") }
+   else FilledTonalIconButton(onClick={torch=!torch},enabled=permission&&flash,modifier=Modifier.size(52.dp)) { Icon(if(torch) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,"Flash") }
+   Button(onClick={detected?.let(::capture)},enabled=!loading&&detected?.samples?.size==gridSize*gridSize,
+    modifier=Modifier.weight(1f).height(56.dp),shape=RubixTokens.controlShape,contentPadding=PaddingValues(horizontal=10.dp)) {
+    Text(if(importing) "Add this face" else "Capture face",maxLines=1)
+   }
+   TextButton(onClick={torch=false;photo=null;detected=null;progress=0f;message="";importing=true;picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))},enabled=!loading,
+    modifier=Modifier.width(66.dp).height(56.dp),contentPadding=PaddingValues(0.dp)) {
+    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+     Icon(Icons.Rounded.PhotoLibrary,null,Modifier.size(21.dp))
+     Text("Gallery",style=MaterialTheme.typography.labelSmall)
+    }
+   }
   }
-  Spacer(Modifier.height(12.dp))
+  Spacer(Modifier.height(4.dp))
  }
 }
 

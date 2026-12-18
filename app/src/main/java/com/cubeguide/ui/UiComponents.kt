@@ -3,7 +3,11 @@ package com.cubeguide.ui
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +46,7 @@ import com.cubeguide.core.*
 }
 @Composable internal fun LargeFace(cube: CubeState,face: Face,uncertain: Set<Int>,showInitials:Boolean=LocalAppPreferences.current.initials,select: (Int)->Unit) {
  val initials=showInitials
- Column(Modifier.fillMaxWidth().padding(horizontal=40.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) { (0..2).forEach { r ->
+ Column(Modifier.fillMaxWidth().padding(horizontal=4.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) { (0..2).forEach { r ->
   Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { (0..2).forEach { c ->
    val index=face.ordinal*9+r*3+c
    Box(Modifier.weight(1f).aspectRatio(1f).heightIn(min=48.dp).background(Color(LocalAppPreferences.current.color(cube.stickers[index])),RoundedCornerShape(10.dp)).border(if(index in uncertain) 3.dp else 1.dp,if(index in uncertain) Color.Magenta else Color.Black.copy(alpha=0.15f),RoundedCornerShape(10.dp)).clickable { select(index) }.semantics { contentDescription="${face.label} row ${r+1} column ${c+1}, ${cube.stickers[index].label}" },contentAlignment=Alignment.Center) { if(initials) Text(cube.stickers[index].initial,color=Color(LocalAppPreferences.current.ink(cube.stickers[index])),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge) }
@@ -52,12 +56,10 @@ import com.cubeguide.core.*
 @Composable internal fun HoldingLabels(front: CubeColor,top: CubeColor) {
  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
   listOf("FACING YOU" to front,"ON TOP" to top).forEach { (label,color) ->
-   Surface(Modifier.weight(1f),shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surfaceContainer) {
-    Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-     Text(label,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-     Spacer(Modifier.height(10.dp)); Box(Modifier.size(24.dp).background(Color(LocalAppPreferences.current.color(color)),RoundedCornerShape(6.dp)))
-     Spacer(Modifier.height(8.dp)); Text(color.label,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-    }
+   Row(Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).padding(horizontal=14.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
+    Box(Modifier.size(26.dp).background(Color(LocalAppPreferences.current.color(color)),RoundedCornerShape(7.dp)))
+    Spacer(Modifier.width(10.dp))
+    Column { Text(label,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant);Text(color.label,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold) }
    }
   }
  }
@@ -94,19 +96,19 @@ import com.cubeguide.core.*
  val feedback=rememberTouchFeedback()
  var selected by remember { mutableStateOf(CubeColor.YELLOW) }
  val hsv=FloatArray(3).also { android.graphics.Color.colorToHSV(preferences.color(selected),it) }
- ModalBottomSheet(onDismissRequest=onDismiss,shape=RubixTokens.modalShape) {
+ ModalBottomSheet(onDismissRequest=onDismiss,shape=RubixTokens.modalShape,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
   Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=22.dp).navigationBarsPadding()) {
-  Text("Settings",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold)
-  Spacer(Modifier.height(22.dp))
-  Text("Appearance",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+  Text("Settings",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
   Spacer(Modifier.height(10.dp))
-  SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-   AppThemeMode.entries.forEachIndexed { index,mode -> SegmentedButton(selected=preferences.themeMode==mode,onClick={preferences.updateThemeMode(mode);feedback()},shape=SegmentedButtonDefaults.itemShape(index,AppThemeMode.entries.size),icon={},label={Text(mode.name.lowercase().replaceFirstChar { it.uppercase() })}) }
+  Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+   Text("Appearance",style=MaterialTheme.typography.titleMedium,modifier=Modifier.weight(1f))
+   RubixSegmented("Light","Dark",preferences.themeMode==AppThemeMode.DARK,
+    { preferences.updateThemeMode(if(it) AppThemeMode.DARK else AppThemeMode.LIGHT) },
+    Modifier.width(116.dp),Icons.Rounded.LightMode,Icons.Rounded.DarkMode,iconOnly=true)
   }
   SettingsToggle("Color initials in editors",preferences.initials) { preferences.updateInitials(it) }
-  HorizontalDivider(Modifier.padding(vertical=16.dp))
+  HorizontalDivider(Modifier.padding(vertical=10.dp))
   Text("Cube display",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-  Text("Choose a sticker, then tune its display color.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
   Spacer(Modifier.height(12.dp))
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
    CubeColor.entries.forEach { c ->
@@ -121,7 +123,7 @@ import com.cubeguide.core.*
   Text("Brightness",style=MaterialTheme.typography.labelMedium)
   Slider(value=hsv[2],onValueChange={preferences.updateColor(selected,android.graphics.Color.HSVToColor(floatArrayOf(hsv[0],hsv[1],it)))},valueRange=0.25f..1f)
   TextButton(onClick={preferences.resetColors();feedback()}) { Text("Restore default colors") }
-  HorizontalDivider(Modifier.padding(vertical=16.dp))
+  HorizontalDivider(Modifier.padding(vertical=10.dp))
   Text("Interaction",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
   SettingsToggle("Haptic feedback",preferences.haptics) { preferences.updateHaptics(it) }
   SettingsToggle("Touch sounds",preferences.sound) { preferences.updateSound(it) }
@@ -141,7 +143,7 @@ import com.cubeguide.core.*
   Text("Cube rotation sensitivity",style=MaterialTheme.typography.labelLarge)
   Slider(value=preferences.cameraSensitivity,onValueChange=preferences::updateCameraSensitivity,valueRange=.0028f..007f,steps=5)
   Text(when { preferences.cameraSensitivity<.004f->"Controlled";preferences.cameraSensitivity<.0058f->"Balanced";else->"Quick" },style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-  HorizontalDivider(Modifier.padding(vertical=16.dp))
+  HorizontalDivider(Modifier.padding(vertical=10.dp))
   Text("Guide animation",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
   Slider(value=preferences.animationMillis.toFloat(),onValueChange={preferences.updateAnimation(it.toInt())},valueRange=600f..2200f,steps=7)
   Spacer(Modifier.height(10.dp))
@@ -153,6 +155,6 @@ import com.cubeguide.core.*
 @Composable private fun SettingsToggle(label: String,value: Boolean,change: (Boolean) -> Unit) {
  val feedback=rememberTouchFeedback()
  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-  Text(label,modifier=Modifier.weight(1f)); Switch(checked=value,onCheckedChange={change(it);feedback()})
+  Text(label,modifier=Modifier.weight(1f)); RubixToggle(value) { change(it);feedback() }
  }
 }

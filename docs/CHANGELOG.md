@@ -1,3 +1,9 @@
+# 1.0.5
+
+- Expanded cube and camera viewports and condensed orientation, review, scanning and completion controls.
+- Moved theme selection into a compact animated sun/moon switch, replaced stock toggles and chips with shared pill controls, and refined neutral dark/light surfaces.
+- Enlarged the manual sticker editor and puzzle artwork, condensed the color palette, and simplified the virtual turn controls.
+
 # 1.0.4
 
 - Detect borderless grids of separate stickers from 2×2 to 7×7, including edges that differ in color but have similar brightness. Keep manual alignment available for difficult lighting.

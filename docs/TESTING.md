@@ -1,6 +1,6 @@
-# Verification — Rubix 1.0.4
+# Verification — Rubix 1.0.5
 
-Executed on 17–18 December 2026 with JDK 17, Android SDK 36 and an Android 15 x86_64 emulator.
+Executed on 18 December 2026 with JDK 17, Android SDK 36 and an Android 15 x86_64 emulator.
 
 ## Checks
 
@@ -12,9 +12,7 @@ Executed on 17–18 December 2026 with JDK 17, Android SDK 36 and an Android 15 
 
 ## Interactive checks
 
-The signed, optimized ARM64/ARM32 APK was installed on the Android 15 emulator with ARM64 translation. The live CameraX preview opened and analyzed frames. The Android photo picker imported a generated uniform green face without an outer border; automatic detection recognized all nine stickers without manual alignment. Six generated photos of a 3×3 with one right-face turn were imported through the Android photo picker, in a different order from the cube model. Auto detect accepted every face, the counter progressed from zero to six, all 54 sticker colors matched, and Review reported Ready to solve with nine of every color. The solver produced a replay-verified single counter-clockwise right turn, and guide autoplay reached Cube solved with Verified status. Home in both themes, the puzzle picker, the scanner, virtual play and learning were visually inspected on a 411dp-wide emulator.
-
-With host GPU acceleration and system animations enabled, a six-second Home animation sample rendered 361 frames, with 7 janky frames (1.94%) as reported by Android gfxinfo. Frame timing depends on the device and graphics configuration.
+The signed 1.0.5 preview installed on the Android 15 emulator. The dark and light theme controls switched successfully. Home, settings, the manual editor, puzzle picker, preparation, live camera, gallery auto detection, learning, virtual play, review, guide and completion were visually checked. At 1080 × 2400 pixels the scanner preview occupies roughly 65% of the screen height (formerly 34%). The existing native detection and replay-verified scan-to-solve regressions passed on this build.
 
 These are controlled image fixtures and emulator checks. No physical camera, hardware flash or physical execution of a solution has been verified on this host.
 

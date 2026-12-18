@@ -43,53 +43,22 @@ internal fun RegularCubeScanPreparation(
     val feedback = rememberTouchFeedback()
     val preferences = LocalAppPreferences.current
     val size = spec.squareSize ?: 3
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        PageIntro(if(size==3) "Scan all six faces" else "Set up your ${spec.shortName}",subtitle=if(size==3) "Any order. Any rotation." else "White on top. Green facing you. Red on the right.")
-        if(size==3) CubeView(CubeState.solved(),Modifier.fillMaxWidth().height(215.dp),showInitials=false)
-        else VirtualCubeView(VirtualCube.solved(size),Modifier.fillMaxWidth().height(215.dp))
-        Spacer(Modifier.height(16.dp))
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shape = RubixTokens.cardShape,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text(if(size==3) "Six center colors" else "Capture order", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    (if(size==3) listOf(
-                        CubeColor.GREEN,
-                        CubeColor.RED,
-                        CubeColor.BLUE,
-                        CubeColor.ORANGE,
-                        CubeColor.WHITE,
-                        CubeColor.YELLOW,
-                    ) else PuzzleCapturePlans.get(spec.id).steps.map { CubeColor.entries[it.face!!.ordinal] }).forEachIndexed { index, color ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                Modifier.size(34.dp)
-                                    .background(Color(preferences.color(color)), CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    if(size==3) "" else (index + 1).toString(),
-                                    color = Color(preferences.ink(color)),
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(color.label.take(1), style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
+    AdaptiveScreen(475.dp) {
+        Text(if(size==3) "Scan all six faces" else "Capture order",style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(top=6.dp))
+        Text(if(size==3) "Any order · Any rotation" else "White on top · Green facing you",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if(size==3) CubeView(CubeState.solved(),Modifier.fillMaxWidth().weight(1f),showInitials=false)
+        else VirtualCubeView(VirtualCube.solved(size),Modifier.fillMaxWidth().weight(1f))
+        Row(Modifier.fillMaxWidth().padding(vertical=12.dp), horizontalArrangement=Arrangement.SpaceEvenly) {
+            val colors=if(size==3) listOf(CubeColor.GREEN,CubeColor.RED,CubeColor.BLUE,CubeColor.ORANGE,CubeColor.WHITE,CubeColor.YELLOW)
+                else PuzzleCapturePlans.get(spec.id).steps.map { CubeColor.entries[it.face!!.ordinal] }
+            colors.forEachIndexed { index,color ->
+                Box(Modifier.size(32.dp).background(Color(preferences.color(color)),CircleShape),contentAlignment=Alignment.Center) {
+                    if(size!=3) Text((index+1).toString(),color=Color(preferences.ink(color)),fontWeight=FontWeight.Bold)
                 }
             }
         }
-        Spacer(Modifier.height(18.dp))
         RubixPrimaryButton("Start scan",onStart,icon=Icons.Rounded.PhotoCamera)
         if(onManual!=null) TextButton(onClick={feedback();onManual()},modifier=Modifier.fillMaxWidth()) { Text("Enter colors manually") }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(8.dp))
     }
 }

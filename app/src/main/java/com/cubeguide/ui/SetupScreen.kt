@@ -19,26 +19,16 @@ import com.cubeguide.rendering.CubeView
  var choose by remember { mutableStateOf(false) }
  val preview=vm.holdingPreview
  val front=preview.stickers[22]; val top=preview.stickers[4]
- Column(Modifier.fillMaxSize()) {
-  Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally) {
-   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) {
-     Text("Match this position",style=MaterialTheme.typography.headlineSmall)
-     Text("Then keep holding it this way.",color=MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Surface(shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.primaryContainer) {
-     Text("${vm.moves.size} moves",Modifier.padding(horizontal=12.dp,vertical=8.dp),color=MaterialTheme.colorScheme.primary)
-    }
-   }
-   CubeView(preview,modifier=Modifier.fillMaxWidth().height(250.dp))
-   HoldingLabels(front,top)
-   Spacer(Modifier.height(16.dp))
-   Text("Rotate the whole cube—do not turn a face.",style=MaterialTheme.typography.bodyMedium,textAlign=TextAlign.Center,color=MaterialTheme.colorScheme.onSurfaceVariant)
-   TextButton(onClick={choose=true}) { Text("Choose another front color") }
-   if(vm.message.isNotBlank()) Text(vm.message,style=MaterialTheme.typography.bodySmall,modifier=Modifier.padding(vertical=8.dp))
+ AdaptiveScreen(470.dp) {
+  Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+   Text("Match this position",style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
+   Text("${vm.moves.size} " + if(vm.moves.size==1) "move" else "moves",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
   }
+  CubeView(preview,modifier=Modifier.fillMaxWidth().weight(1f))
+  HoldingLabels(front,top)
+  TextButton(onClick={choose=true},modifier=Modifier.align(Alignment.CenterHorizontally)) { Text("Choose another front color") }
   RubixPrimaryButton("Start guide",vm::startGuide,icon=Icons.Rounded.PlayArrow)
-  Spacer(Modifier.height(12.dp))
+  Spacer(Modifier.height(6.dp))
  }
  if(choose) AlertDialog(onDismissRequest={choose=false},title={Text("Which center should face you?")},text={
   Column(Modifier.heightIn(max=340.dp).verticalScroll(rememberScrollState())) {
